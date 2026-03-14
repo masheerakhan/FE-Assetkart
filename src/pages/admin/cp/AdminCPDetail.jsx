@@ -220,7 +220,7 @@ const AdminCPDetail = () => {
         <div className="error-state">
           <h3>Failed to load CP details</h3>
           <p>{error}</p>
-          <button onClick={() => navigate('/admin/cp')}>Back to CP List</button>
+          <button onClick={() => navigate('/panel/cp')}>Back to CP List</button>
         </div>
       </div>
     );
@@ -231,7 +231,7 @@ const AdminCPDetail = () => {
       <div className="admin-cp-detail-container">
         {/* Header */}
         <div className="cp-detail-header">
-          <button className="btn-back" onClick={() => navigate('/admin/cp')}>
+          <button className="btn-back" onClick={() => navigate('/panel/cp')}>
             <FiArrowLeft size={20} />
             Back to CPs
           </button>
@@ -251,7 +251,7 @@ const AdminCPDetail = () => {
             </div>
 
             <div className="cp-actions">
-              <button className="btn-edit" onClick={() => navigate(`/admin/cp/${cpId}/edit`)}>
+              <button className="btn-edit" onClick={() => navigate(`/panel/cp/${cpId}/edit`)}>
                 <FiEdit size={18} />
                 Edit
               </button>

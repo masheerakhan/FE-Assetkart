@@ -75,14 +75,16 @@ verifyOTP: async (phoneNumber, otp, inviteCode = null) => {
     }
   },
 
-  // Logout
+  // Logout - send refresh token for blacklisting
   logout: async () => {
     try {
-      await api.post('/auth/logout/');
-      localStorage.removeItem('access_token');
-      localStorage.removeItem('refresh_token');
+      const refreshToken = localStorage.getItem('refresh_token');
+      if (refreshToken) {
+        await api.post('/auth/logout/', { refresh: refreshToken });
+      }
     } catch (error) {
-      // Clear tokens even if API call fails
+      // Continue to clear tokens even if API call fails
+    } finally {
       localStorage.removeItem('access_token');
       localStorage.removeItem('refresh_token');
     }

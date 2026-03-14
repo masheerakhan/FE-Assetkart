@@ -768,7 +768,306 @@
   }
 }
 
-/* Responsive */
+/* ── Readiness Grid ──────────────────────────────────────────── */
+.readiness-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.25rem;
+  margin: 2rem 0;
+}
+
+.readiness-card {
+  background: white;
+  border: 2px solid #e0e0e0;
+  border-radius: 16px;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.readiness-card:hover {
+  box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+  border-color: #bbb;
+}
+
+.readiness-card.card-completed {
+  border-color: #10b981;
+  background: #f0fdf4;
+}
+
+.readiness-card.card-active {
+  border-color: #667eea;
+  box-shadow: 0 0 0 3px rgba(102,126,234,0.15);
+}
+
+.readiness-card.card-locked {
+  opacity: 0.6;
+}
+
+.rc-status-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.rc-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.rc-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.rc-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin: 0;
+}
+
+.rc-chip {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.15rem 0.55rem;
+  border-radius: 20px;
+  letter-spacing: 0.3px;
+}
+
+.rc-desc {
+  font-size: 0.85rem;
+  color: #555;
+  margin: 0;
+  line-height: 1.45;
+}
+
+.rc-cta {
+  width: 100%;
+  padding: 0.6rem 1rem;
+  background: #1a1a1a;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.rc-cta:hover:not(:disabled) {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  transform: translateY(-1px);
+}
+
+.rc-cta:disabled {
+  background: #ccc;
+  cursor: not-allowed;
+}
+
+.rc-cta-ghost {
+  background: transparent;
+  color: #10b981;
+  border: 1.5px solid #10b981;
+}
+
+.rc-cta-ghost:hover:not(:disabled) {
+  background: #10b981;
+  color: white;
+  transform: translateY(-1px);
+}
+
+/* ── Inline Section Panel ──────────────────────────────────────── */
+.inline-section-panel {
+  background: white;
+  border: 2px solid #667eea;
+  border-radius: 16px;
+  padding: 2rem;
+  margin-top: 0.5rem;
+  margin-bottom: 1rem;
+  animation: slideIn 0.3s ease;
+  box-shadow: 0 4px 24px rgba(102,126,234,0.12);
+}
+
+.inline-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1.5px solid #f0f0f0;
+}
+
+.inline-section-header h3 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin: 0;
+}
+
+.btn-close-section {
+  background: none;
+  border: none;
+  font-size: 1.4rem;
+  color: #666;
+  cursor: pointer;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s ease;
+  line-height: 1;
+}
+
+.btn-close-section:hover {
+  background: #f0f0f0;
+  color: #1a1a1a;
+}
+
+/* ── eSign table (AdminDocuments) ─────────────────────────────── */
+.esign-list-filters {
+  display: flex;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.esign-status-filter {
+  padding: 0.5rem 0.75rem;
+  border: 2px solid #e0e0e0;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  background: white;
+  cursor: pointer;
+}
+
+.esign-summary-chips {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+.esign-chip {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.25rem 0.75rem;
+  border-radius: 20px;
+  border: 1.5px solid currentColor;
+  background: transparent;
+}
+
+.esign-request-table-wrap {
+  overflow-x: auto;
+}
+
+.esign-request-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.esign-request-table th {
+  text-align: left;
+  padding: 0.75rem 1rem;
+  background: #f8f9fa;
+  color: #555;
+  font-weight: 600;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  border-bottom: 2px solid #e0e0e0;
+}
+
+.esign-request-table td {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid #f0f0f0;
+  color: #333;
+  vertical-align: middle;
+}
+
+.esign-request-table tr:hover td {
+  background: #fafafa;
+}
+
+.esign-td-doc {
+  font-weight: 600;
+  color: #1a1a1a;
+  max-width: 200px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.esign-status-badge {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.2rem 0.6rem;
+  border-radius: 12px;
+  border: 1.5px solid currentColor;
+  white-space: nowrap;
+}
+
+/* eSign modal multi-select */
+.esign-user-checkbox-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  border: 1.5px solid transparent;
+}
+
+.esign-user-checkbox-item:hover {
+  background: #f8f9fa;
+}
+
+.esign-user-checkbox-item.selected {
+  background: #eff6ff;
+  border-color: #3b82f6;
+}
+
+.esign-user-checkbox-item input[type="checkbox"] {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+.esign-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 1rem;
+  margin-top: 0.5rem;
+  border-top: 1.5px solid #f0f0f0;
+  gap: 1rem;
+}
+
+.esign-selected-count {
+  font-size: 0.85rem;
+  color: #666;
+}
+
+/* ── Responsive ─────────────────────────────────────────────────── */
 @media (max-width: 1024px) {
   .quick-stats {
     grid-template-columns: repeat(2, 1fr);

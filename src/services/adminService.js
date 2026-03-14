@@ -233,6 +233,32 @@ const adminService = {
     return response.data;
   },
 
+  // ── eSign ────────────────────────────────────────────────────────────────
+
+  listESignRequests: async (filters = {}) => {
+    const params = new URLSearchParams();
+    if (filters.document_id) params.append('document_id', filters.document_id);
+    if (filters.user_id) params.append('user_id', filters.user_id);
+    if (filters.status) params.append('status', filters.status);
+    const query = params.toString() ? `?${params.toString()}` : '';
+    const response = await api.get(`/admin/documents/esign/${query}`);
+    return response.data;
+  },
+
+  // targetUserIds: single id or array of ids
+  createESignRequest: async (documentId, targetUserIds, investmentId = null) => {
+    const ids = Array.isArray(targetUserIds) ? targetUserIds : [targetUserIds];
+    const payload = { document_id: documentId, target_user_ids: ids };
+    if (investmentId) payload.investment_id = investmentId;
+    const response = await api.post('/admin/documents/esign/request/', payload);
+    return response.data;
+  },
+
+  refreshESignRequest: async (requestId) => {
+    const response = await api.post(`/admin/documents/esign/${requestId}/refresh/`);
+    return response.data;
+  },
+
   deleteUser: async (userId) => {
     const response = await api.delete('/admin/users/' + userId + '/delete/');
     return response.data;
@@ -720,7 +746,7 @@ getCommissionStats: async () => {
 },
 
 // Get CP commissions
-getCPCommissions: async (cpId, status = null) => {
+getCPCommissions: async (cpId) => {
   try {
     const response = await api.get(`/admin/commissions/by-cp/${cpId}/`);
     return response.data;

@@ -37,7 +37,7 @@ const AdminSidebar = ({ collapsed, onToggle, currentPath }) => {
 
   const menuItems = [
     {
-      path: '/admin',
+      path: '/panel',
       label: 'Dashboard',
       icon: (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
@@ -49,7 +49,7 @@ const AdminSidebar = ({ collapsed, onToggle, currentPath }) => {
       )
     },
     {
-      path: '/admin/users',
+      path: '/panel/users',
       label: 'Users',
       icon: (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
@@ -59,7 +59,7 @@ const AdminSidebar = ({ collapsed, onToggle, currentPath }) => {
       )
     },
     {
-      path: '/admin/cp/applications',
+      path: '/panel/cp/applications',
       label: 'CP Applications',
       badge: cpApplicationCount,
       icon: (
@@ -70,7 +70,7 @@ const AdminSidebar = ({ collapsed, onToggle, currentPath }) => {
       )
     },
     { 
-      path: '/admin/cp/list',
+      path: '/panel/cp/list',
       label: 'Channel Partners',
       icon: (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
@@ -80,7 +80,7 @@ const AdminSidebar = ({ collapsed, onToggle, currentPath }) => {
       )
     },
     {
-      path: '/admin/kyc',
+      path: '/panel/kyc',
       label: 'KYC',
       icon: (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
@@ -90,7 +90,7 @@ const AdminSidebar = ({ collapsed, onToggle, currentPath }) => {
       )
     },
     {
-      path: '/admin/properties',
+      path: '/panel/properties',
       label: 'Live opportunities',
       icon: (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
@@ -100,7 +100,7 @@ const AdminSidebar = ({ collapsed, onToggle, currentPath }) => {
       )
     },
     {
-      path: '/admin/investments',
+      path: '/panel/investments',
       label: 'Investments',
       badge: investmentCount,
       icon: (
@@ -111,7 +111,7 @@ const AdminSidebar = ({ collapsed, onToggle, currentPath }) => {
       )
     },
     {
-      path: '/admin/documents',
+      path: '/panel/documents',
       label: 'Documents',
       icon: (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none">

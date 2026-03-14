@@ -196,7 +196,7 @@ const fetchUsers = async () => {
         className="btn-action btn-view"
         onClick={(e) => {
           e.stopPropagation();
-          navigate(`/admin/users/${user.id}`);
+          navigate(`/panel/users/${user.id}`);
         }}
         title="View Details"
       >
@@ -270,7 +270,7 @@ const fetchUsers = async () => {
          {/* Add User Button */}
           <button
             className="btn-primary"
-            onClick={() => navigate('/admin/users/create')}
+            onClick={() => navigate('/panel/users/create')}
           >
             + Add User
           </button>
@@ -322,7 +322,7 @@ const fetchUsers = async () => {
         columns={columns}
         data={users}
         loading={loading}
-        onRowClick={(user) => navigate(`/admin/users/${user.id}`)}
+        onRowClick={(user) => navigate(`/panel/users/${user.id}`)}
         actions={renderActions}
         emptyMessage="No users found"
       />

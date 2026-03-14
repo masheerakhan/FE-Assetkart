@@ -60,10 +60,10 @@ const Header = () => {
     navigate('/wallet');
   };
 
-  // ✅ NEW: Handle Admin Panel Click
+  // Admin Panel (React UI at /panel/)
   const handleAdminClick = () => {
     setShowUserMenu(false);
-    navigate('/admin/');
+    navigate('/panel/');
   };
 
   // ✅ Check if user is admin

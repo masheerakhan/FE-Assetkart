@@ -63,25 +63,34 @@ const cpApplicationService = {
   /**
    * Get CP Application Status
    * Used for checking application status on /cp/application-status page
-   * @returns {Promise<Object>} Application status
+   * @returns {Promise<Object>} { success, hasApplication, data }
    */
   getApplicationStatus: async () => {
     try {
-      const response = await api.get('/cp/application/status/');
-      
+      const response = await api.get('/cp/application-status/');
+      const res = response.data;
       return {
         success: true,
-        data: response.data
+        hasApplication: res.has_application === true,
+        data: res.has_application ? res.data : null
       };
     } catch (error) {
       console.error('Get Application Status Error:', error);
       return {
         success: false,
-        error: error.response?.data?.error || 
-               error.response?.data?.message || 
+        hasApplication: false,
+        error: error.response?.data?.error ||
+               error.response?.data?.message ||
                'Failed to load application status'
       };
     }
+  },
+
+  /**
+   * Alias for getApplicationStatus - used by CPApplicationStatus and CPApplication
+   */
+  checkStatus() {
+    return this.getApplicationStatus();
   },
 
 /**

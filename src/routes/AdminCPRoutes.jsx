@@ -9,12 +9,12 @@
 // import { useAuth } from '../contexts/AuthContext';
 
 // // Admin CP Pages
-// import AdminCPApplications from '../pages/admin/cp/AdminCPApplications';
-// // import AdminCPDetail from '../pages/admin/cp/AdminCPDetail';
-// import AdminCPList from '../pages/admin/cp/AdminCPList';
-// // import AdminCPCreate from '../pages/admin/cp/AdminCPCreate';
-// // import AdminCPPropertyAuth from '../pages/admin/cp/AdminCPPropertyAuth';
-// // import AdminCPRelationships from '../pages/admin/cp/AdminCPRelationships';
+// import AdminCPApplications from '../pages/panel/cp/AdminCPApplications';
+// // import AdminCPDetail from '../pages/panel/cp/AdminCPDetail';
+// import AdminCPList from '../pages/panel/cp/AdminCPList';
+// // import AdminCPCreate from '../pages/panel/cp/AdminCPCreate';
+// // import AdminCPPropertyAuth from '../pages/panel/cp/AdminCPPropertyAuth';
+// // import AdminCPRelationships from '../pages/panel/cp/AdminCPRelationships';
 
 // // Admin Protected Route Wrapper
 // const AdminCPProtectedRoute = ({ children }) => {
@@ -108,8 +108,8 @@
 //       />
 
 //       {/* Default redirect */}
-//       <Route path="/" element={<Navigate to="/admin/cp/applications" replace />} />
-//       <Route path="*" element={<Navigate to="/admin/cp/applications" replace />} />
+//       <Route path="/" element={<Navigate to="/panel/cp/applications" replace />} />
+//       <Route path="*" element={<Navigate to="/panel/cp/applications" replace />} />
 //     </Routes>
 //   );
 // };
@@ -130,10 +130,9 @@ import { useAuth } from '../contexts/AuthContext';
 // Admin CP Pages
 import AdminCPApplications from '../pages/admin/cp/AdminCPApplications';
 import AdminCPList from '../pages/admin/cp/AdminCPList';
-import AdminCPDetail from '../pages/admin/cp/AdminCPDetail'; // ADD THIS
-import AdminCPCreate from '../pages/admin/cp/AdminCPCreate'; // 👈 ADD T
-
-import AdminCPEdit from '../pages/admin/cp/AdminCPEdit'; // 🆕 ADD THIS
+import AdminCPDetail from '../pages/admin/cp/AdminCPDetail';
+import AdminCPCreate from '../pages/admin/cp/AdminCPCreate';
+import AdminCPEdit from '../pages/admin/cp/AdminCPEdit';
 
 // Admin Protected Route Wrapper
 const AdminCPProtectedRoute = ({ children }) => {
@@ -212,8 +211,8 @@ const AdminCPRoutes = () => {
       />
 
       {/* Default redirect */}
-      <Route path="/" element={<Navigate to="/admin/cp/applications" replace />} />
-      <Route path="*" element={<Navigate to="/admin/cp/applications" replace />} />
+      <Route path="/" element={<Navigate to="/panel/cp/applications" replace />} />
+      <Route path="*" element={<Navigate to="/panel/cp/applications" replace />} />
     </Routes>
   );
 };

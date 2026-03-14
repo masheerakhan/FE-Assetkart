@@ -368,7 +368,7 @@ const AdminInvestments = () => {
         className="btn-action btn-view"
         onClick={(e) => {
           e.stopPropagation();
-          navigate(`/admin/investments/${investment.id}`);
+          navigate(`/panel/investments/${investment.id}`);
         }}
         title="View Details"
       >
@@ -597,7 +597,7 @@ const AdminInvestments = () => {
               columns={columns}
               data={paginated}
               loading={loading}
-              onRowClick={(investment) => navigate(`/admin/investments/${investment.id}`)}
+              onRowClick={(investment) => navigate(`/panel/investments/${investment.id}`)}
               actions={renderActions}
               emptyMessage="No investments found"
             />

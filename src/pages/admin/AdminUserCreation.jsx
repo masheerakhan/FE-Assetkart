@@ -137,7 +137,7 @@ const AdminUserCreation = () => {
 
       if (response.success) {
         toast.success('Customer created successfully');
-        navigate('/admin/users');
+        navigate('/panel/users');
       } else {
         toast.error(response.message || 'Failed to create customer');
       }
@@ -157,7 +157,7 @@ const AdminUserCreation = () => {
         <div className="create-customer-header">
           <button
             className="btn-back"
-            onClick={() => navigate('/admin/users')}
+            onClick={() => navigate('/panel/users')}
           >
             <FiArrowLeft size={18} />
             Back to Users
@@ -237,7 +237,7 @@ const AdminUserCreation = () => {
             <button
               type="button"
               className="btn-cancel"
-              onClick={() => navigate('/admin/users')}
+              onClick={() => navigate('/panel/users')}
               disabled={submitting}
             >
               Cancel

@@ -181,7 +181,7 @@ const AdminPropertyForm = () => {
     } catch (error) {
       console.error("❌ Error fetching property:", error);
       toast.error("Failed to load property details");
-      navigate("/admin/properties");
+      navigate("/panel/properties");
     } finally {
       setLoading(false);
     }
@@ -269,7 +269,7 @@ const AdminPropertyForm = () => {
 
       if (response.success) {
         toast.success(response.message || "Property saved");
-        navigate("/admin/properties");
+        navigate("/panel/properties");
       } else {
         toast.error(response.message || "Failed to save property");
       }
@@ -315,7 +315,7 @@ const AdminPropertyForm = () => {
       <div className="form-header">
         <button
           className="btn-back"
-          onClick={() => navigate("/admin/properties")}
+          onClick={() => navigate("/panel/properties")}
           type="button"
         >
           {renderIcon("back")}
@@ -876,7 +876,7 @@ const AdminPropertyForm = () => {
           <button
             type="button"
             className="btn-secondary"
-            onClick={() => navigate("/admin/properties")}
+            onClick={() => navigate("/panel/properties")}
             disabled={submitting}
           >
             Cancel

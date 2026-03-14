@@ -134,7 +134,7 @@
 //       await adminService.createInvestmentByAdmin(payload);
 //       // alert("Investment created successfully");
 //       toast.success("Investment created successfully");
-//       navigate("/admin/users");
+//       navigate("/panel/users");
 //     } catch (error) {
 //       console.error("Investment creation failed", error.response?.data);
 //       alert("Failed to create investment");
@@ -147,7 +147,7 @@
 //       <button
 //         type="button"
 //         className="btn-back"
-//         onClick={() => navigate("/admin/users")}
+//         onClick={() => navigate("/panel/users")}
 //       >
 //         <FiArrowLeft size={18} />
 //         Back to Users
@@ -469,7 +469,7 @@ const AdminUserInvestment = () => {
     try {
       await adminService.createInvestmentByAdmin(payload);
       toast.success("Investment created successfully");
-      navigate("/admin/users");
+      navigate("/panel/users");
     } catch (error) {
       console.error("Investment creation failed", error.response?.data);
       toast.error(
@@ -487,7 +487,7 @@ const AdminUserInvestment = () => {
       <button
         type="button"
         className="btn-back"
-        onClick={() => navigate("/admin/users")}
+        onClick={() => navigate("/panel/users")}
       >
         <FiArrowLeft size={18} />
         Back to Users

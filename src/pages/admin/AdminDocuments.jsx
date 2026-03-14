@@ -7,7 +7,16 @@ const TABS = [
   { id: 'COMMON', label: 'Common Documents' },
   { id: 'INDIVIDUAL', label: 'Individual Documents' },
   { id: 'PROPERTY', label: 'Property Documents' },
+  { id: 'ESIGN', label: 'eSign Requests' },
 ];
+
+const ESIGN_STATUS_LABELS = {
+  pending: { label: 'Pending', color: '#f59e0b' },
+  initiated: { label: 'Awaiting Signature', color: '#3b82f6' },
+  signed: { label: 'Signed', color: '#10b981' },
+  failed: { label: 'Failed', color: '#ef4444' },
+  expired: { label: 'Expired', color: '#6b7280' },
+};
 
 const AdminDocuments = () => {
   const [activeTab, setActiveTab] = useState('COMMON');
@@ -20,6 +29,18 @@ const AdminDocuments = () => {
   const [userSearch, setUserSearch] = useState('');
   const fileInputRef = useRef(null);
 
+  // eSign state
+  const [esignRequests, setEsignRequests] = useState([]);
+  const [esignLoading, setEsignLoading] = useState(false);
+  const [sendingESign, setSendingESign] = useState(null); // doc id being sent
+  const [esignUserModal, setEsignUserModal] = useState(null); // doc object or null
+  const [esignModalSearch, setEsignModalSearch] = useState('');
+  const [selectedEsignUsers, setSelectedEsignUsers] = useState([]); // multi-select
+  const [refreshingId, setRefreshingId] = useState(null);
+  // eSign list filters
+  const [esignFilterStatus, setEsignFilterStatus] = useState('');
+  const [esignFilterSearch, setEsignFilterSearch] = useState('');
+
   const [form, setForm] = useState({
     title: '',
     description: '',
@@ -29,7 +50,8 @@ const AdminDocuments = () => {
   });
 
   useEffect(() => {
-    fetchDocuments();
+    if (activeTab !== 'ESIGN') fetchDocuments();
+    else fetchESignRequests();
   }, [activeTab]);
 
   useEffect(() => {
@@ -61,6 +83,62 @@ const AdminDocuments = () => {
       const res = await adminService.getDocumentProperties();
       if (res.success) setProperties(res.data);
     } catch { console.error('Failed to fetch properties'); }
+  };
+
+  const fetchESignRequests = async () => {
+    setEsignLoading(true);
+    try {
+      const res = await adminService.listESignRequests();
+      if (res.success) setEsignRequests(res.data);
+    } catch { toast.error('Failed to load eSign requests'); }
+    finally { setEsignLoading(false); }
+  };
+
+  const handleOpenESignModal = (doc) => {
+    if (users.length === 0) fetchUsers();
+    setEsignUserModal(doc);
+    setEsignModalSearch('');
+    setSelectedEsignUsers([]);
+  };
+
+  const toggleEsignUser = (userId) => {
+    setSelectedEsignUsers(prev =>
+      prev.includes(userId) ? prev.filter(id => id !== userId) : [...prev, userId]
+    );
+  };
+
+  const handleSendESign = async () => {
+    if (!esignUserModal || selectedEsignUsers.length === 0) return;
+    setSendingESign(esignUserModal.id);
+    try {
+      const res = await adminService.createESignRequest(esignUserModal.id, selectedEsignUsers);
+      if (res.success) {
+        const { created, skipped } = res;
+        if (created > 0) toast.success(`${created} eSign request(s) sent successfully${skipped > 0 ? `, ${skipped} skipped` : ''}`);
+        else toast.error(res.message || 'All requests skipped (duplicates or errors)');
+        setEsignUserModal(null);
+        setSelectedEsignUsers([]);
+      } else {
+        toast.error(res.message || 'Failed to send eSign request');
+      }
+    } catch (err) {
+      toast.error(err?.message || 'Failed to send eSign request');
+    } finally {
+      setSendingESign(null);
+    }
+  };
+
+  const handleRefreshESign = async (requestId) => {
+    setRefreshingId(requestId);
+    try {
+      const res = await adminService.refreshESignRequest(requestId);
+      toast.success(res.message || 'Status refreshed');
+      fetchESignRequests();
+    } catch (err) {
+      toast.error(err?.message || 'Refresh failed');
+    } finally {
+      setRefreshingId(null);
+    }
   };
 
   const handleFormChange = (e) => {
@@ -150,9 +228,11 @@ const AdminDocuments = () => {
           <h1 className="admin-documents-title">Document Storage</h1>
           <p className="admin-documents-subtitle">Manage and share documents with users</p>
         </div>
-        <button className="btn-add-doc" onClick={() => setShowUploadForm(v => !v)}>
-          {showUploadForm ? 'Cancel' : '+ Upload Documents'}
-        </button>
+        {activeTab !== 'ESIGN' && (
+          <button className="btn-add-doc" onClick={() => setShowUploadForm(v => !v)}>
+            {showUploadForm ? 'Cancel' : '+ Upload Documents'}
+          </button>
+        )}
       </div>
 
       {/* Tabs */}
@@ -248,8 +328,125 @@ const AdminDocuments = () => {
         </div>
       )}
 
+      {/* eSign Requests Tab */}
+      {activeTab === 'ESIGN' && (
+        <div className="admin-doc-list-wrapper">
+          <p className="esign-tab-hint">
+            To create an eSign request, go to <strong>Individual Documents</strong> and click <strong>Send for eSign</strong>.
+          </p>
+          {/* Filters */}
+          <div className="esign-list-filters">
+            <input
+              type="text"
+              className="user-search-input"
+              placeholder="Search document or signer..."
+              value={esignFilterSearch}
+              onChange={e => setEsignFilterSearch(e.target.value)}
+            />
+            <select
+              className="esign-status-filter"
+              value={esignFilterStatus}
+              onChange={e => setEsignFilterStatus(e.target.value)}
+            >
+              <option value="">All statuses</option>
+              {Object.entries(ESIGN_STATUS_LABELS).map(([key, { label }]) => (
+                <option key={key} value={key}>{label}</option>
+              ))}
+            </select>
+            <button className="btn-doc-view" onClick={fetchESignRequests} title="Refresh list">↻ Refresh</button>
+          </div>
+          {/* Summary chips */}
+          {esignRequests.length > 0 && (
+            <div className="esign-summary-chips">
+              {Object.entries(ESIGN_STATUS_LABELS).map(([key, { label, color }]) => {
+                const count = esignRequests.filter(r => r.status === key).length;
+                if (count === 0) return null;
+                return (
+                  <span key={key} className="esign-chip" style={{ borderColor: color, color }}>
+                    {label}: {count}
+                  </span>
+                );
+              })}
+            </div>
+          )}
+          {esignLoading ? (
+            <div className="admin-doc-loading">Loading eSign requests...</div>
+          ) : esignRequests.length === 0 ? (
+            <div className="admin-doc-empty"><p>No eSign requests yet</p></div>
+          ) : (
+            <div className="esign-request-table-wrap">
+              <table className="esign-request-table">
+                <thead>
+                  <tr>
+                    <th>Document</th>
+                    <th>Signer</th>
+                    <th>Requested</th>
+                    <th>Status</th>
+                    <th>Signed</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {esignRequests
+                    .filter(req => {
+                      if (esignFilterStatus && req.status !== esignFilterStatus) return false;
+                      if (esignFilterSearch) {
+                        const q = esignFilterSearch.toLowerCase();
+                        return (
+                          req.document_title?.toLowerCase().includes(q) ||
+                          req.target_user_name?.toLowerCase().includes(q)
+                        );
+                      }
+                      return true;
+                    })
+                    .map(req => {
+                      const badge = ESIGN_STATUS_LABELS[req.status] || { label: req.status, color: '#6b7280' };
+                      return (
+                        <tr key={req.id}>
+                          <td className="esign-td-doc">{req.document_title}</td>
+                          <td>{req.target_user_name}</td>
+                          <td>{formatDate(req.created_at)}</td>
+                          <td>
+                            <span className="esign-status-badge" style={{ color: badge.color, borderColor: badge.color }}>
+                              {badge.label}
+                            </span>
+                          </td>
+                          <td>{req.completed_at ? formatDate(req.completed_at) : '—'}</td>
+                          <td className="esign-table-actions">
+                            {req.status !== 'signed' && (
+                              <button
+                                className="btn-doc-view"
+                                title="Refresh Status"
+                                onClick={() => handleRefreshESign(req.id)}
+                                disabled={refreshingId === req.id}
+                              >
+                                {refreshingId === req.id ? '…' : '↻ Refresh'}
+                              </button>
+                            )}
+                            {req.status === 'signed' && req.signed_file_url && (
+                              <a
+                                href={req.signed_file_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="btn-doc-view esign-download-link"
+                                title="Download signed document"
+                              >
+                                ↓ Signed PDF
+                              </a>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Documents List */}
-      <div className="admin-doc-list-wrapper">
+      {activeTab !== 'ESIGN' && <div className="admin-doc-list-wrapper">
         {loading ? (
           <div className="admin-doc-loading">Loading documents...</div>
         ) : documents.length === 0 ? (
@@ -287,6 +484,22 @@ const AdminDocuments = () => {
                   )}
                 </div>
                 <div className="admin-doc-card-actions">
+                  {activeTab === 'INDIVIDUAL' && (
+                    doc.shared_with_ids?.length > 0 ? (
+                      <button
+                        className="btn-doc-esign btn-doc-esign-text"
+                        title="Send this document for eSign"
+                        onClick={() => handleOpenESignModal(doc)}
+                        disabled={sendingESign === doc.id}
+                      >
+                        ✍️ Send for eSign
+                      </button>
+                    ) : (
+                      <span className="esign-no-users-hint" title="Share this document with users first">
+                        Share with users to eSign
+                      </span>
+                    )
+                  )}
                   <a href={doc.file_url} target="_blank" rel="noopener noreferrer" className="btn-doc-view" title="View">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
                       <path d="M1 12S5 4 12 4s11 8 11 8-4 8-11 8S1 12 1 12z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
@@ -304,7 +517,66 @@ const AdminDocuments = () => {
             ))}
           </div>
         )}
-      </div>
+      </div>}
+
+      {/* eSign User-Picker Modal (multi-select) */}
+      {esignUserModal && (
+        <div className="modal-overlay" onClick={() => { setEsignUserModal(null); setSelectedEsignUsers([]); }}>
+          <div className="modal-content esign-user-modal" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>Send for eSign</h3>
+              <button className="modal-close" onClick={() => { setEsignUserModal(null); setSelectedEsignUsers([]); }}>×</button>
+            </div>
+            <p className="modal-subtitle">Document: <strong>{esignUserModal.title}</strong></p>
+            <input
+              type="text"
+              className="user-search-input"
+              placeholder="Search users..."
+              value={esignModalSearch}
+              onChange={e => setEsignModalSearch(e.target.value)}
+              autoFocus
+            />
+            <div className="esign-user-list">
+              {(esignUserModal.shared_with_ids?.length > 0
+                ? users.filter(u => esignUserModal.shared_with_ids.includes(u.id))
+                : users
+              )
+                .filter(u =>
+                  u.name.toLowerCase().includes(esignModalSearch.toLowerCase()) ||
+                  u.email.toLowerCase().includes(esignModalSearch.toLowerCase())
+                )
+                .map(u => (
+                  <label
+                    key={u.id}
+                    className={`esign-user-item esign-user-checkbox-item${selectedEsignUsers.includes(u.id) ? ' selected' : ''}`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedEsignUsers.includes(u.id)}
+                      onChange={() => toggleEsignUser(u.id)}
+                      disabled={sendingESign === esignUserModal.id}
+                    />
+                    <span className="esign-user-name">{u.name}</span>
+                    <span className="esign-user-email">{u.email}</span>
+                  </label>
+                ))}
+              {users.length === 0 && <p className="no-users-text">Loading users...</p>}
+            </div>
+            <div className="esign-modal-footer">
+              <span className="esign-selected-count">
+                {selectedEsignUsers.length > 0 ? `${selectedEsignUsers.length} user(s) selected` : 'Select users to send'}
+              </span>
+              <button
+                className="btn-submit-upload"
+                onClick={handleSendESign}
+                disabled={selectedEsignUsers.length === 0 || sendingESign === esignUserModal.id}
+              >
+                {sendingESign === esignUserModal.id ? 'Sending…' : `Send ✍️ (${selectedEsignUsers.length})`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

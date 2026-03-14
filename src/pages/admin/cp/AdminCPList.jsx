@@ -101,7 +101,7 @@ const AdminCPList = () => {
           </div>
           <button 
             className="btn-create-cp"
-            onClick={() => navigate('/admin/cp/create')}
+            onClick={() => navigate('/panel/cp/create')}
           >
             <FiPlus size={20} />
             Create New CP
@@ -221,7 +221,7 @@ const AdminCPList = () => {
                 <p>Create your first CP to get started</p>
                 <button 
                   className="btn-create-first"
-                  onClick={() => navigate('/admin/cp/create')}
+                  onClick={() => navigate('/panel/cp/create')}
                 >
                   Create Channel Partner
                 </button>
@@ -273,8 +273,8 @@ const AdminCPList = () => {
                     <td className="actions-cell">
                       <button
                         className="btn-view-cp"
-                        // onClick={() => navigate(`/admin/cp/${cp.id}/detail`)}
-                       onClick={() => navigate(`/admin/cp/${cp.id}`)}  // Correct
+                        // onClick={() => navigate(`/panel/cp/${cp.id}/detail`)}
+                       onClick={() => navigate(`/panel/cp/${cp.id}`)}  // Correct
                       >
                         View
                       </button>

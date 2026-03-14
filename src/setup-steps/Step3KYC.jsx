@@ -1,27 +1,28 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import kycService from '../services/kycService';
 
-const Step3KYC = ({ onNext, onPrevious }) => {
-  const [subStep, setSubStep] = useState(1); // 1: Aadhaar, 2: PAN, 3: Bank
+const Step3KYC = ({ onNext, onPrevious, initialSubStep = 1, singleStep = false }) => {
+  const [subStep, setSubStep] = useState(initialSubStep); // 1: Aadhaar, 2: PAN
   const [loading, setLoading] = useState(false);
-  const [retriesLeft, setRetriesLeft] = useState(5);
 
-  // Aadhaar
-  const [aadhaarFile, setAadhaarFile] = useState(null);
-  const [yob, setYob] = useState('');
-  const [fullName, setFullName] = useState('');
-  const [aadhaarVerified, setAadhaarVerified] = useState(false);
+  // Aadhaar — DigiLocker / Digiboost gateway flow
+  const [digilockerClientId, setDigilockerClientId] = useState(null);
+  const [gatewayOpen, setGatewayOpen] = useState(false);     // gateway popup is open
+  const [autoFinalizing, setAutoFinalizing] = useState(false);
+  const [gatewayUrl, setGatewayUrl] = useState(null);
+  const popupRef = useRef(null);
+  const pollRef = useRef(null);
+  const msgHandlerRef = useRef(null); // stores active postMessage listener for cleanup
 
   // PAN
   const [panNumber, setPanNumber] = useState('');
-  const [panVerified, setPanVerified] = useState(false);
-  const [panAadhaarLinked, setPanAadhaarLinked] = useState(false);
 
-  // Bank
-  const [accountNumber, setAccountNumber] = useState('');
-  const [ifscCode, setIfscCode] = useState('');
-  const [bankVerified, setBankVerified] = useState(false);
+  // Clean up poll interval AND message listener on unmount
+  useEffect(() => () => {
+    if (pollRef.current) clearInterval(pollRef.current);
+    if (msgHandlerRef.current) window.removeEventListener('message', msgHandlerRef.current);
+  }, []);
 
   // ==================== ICONS ====================
   const renderIcon = (iconName) => {
@@ -55,71 +56,164 @@ const Step3KYC = ({ onNext, onPrevious }) => {
           <path d="M20 6L9 17L4 12" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
         </svg>
       ),
-      bank: (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-          <path d="M3 21H21M3 10H21M5 6L12 3L19 6M4 10V21M8 10V21M12 10V21M16 10V21M20 10V21" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-      ),
-      money: (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-          <circle cx="12" cy="12" r="10" strokeWidth="2"/>
-          <path d="M12 6V12L16 14" strokeWidth="2" strokeLinecap="round"/>
-        </svg>
-      ),
-      skip: (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-          <path d="M5 4L19 12L5 20V4Z" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-          <path d="M19 5V19" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-      )
     };
     return icons[iconName] || null;
   };
 
-  // ==================== AADHAAR ====================
-  const handleAadhaarUpload = async () => {
-    if (!aadhaarFile) {
-      toast.error('Please select an Aadhaar PDF file');
-      return;
-    }
+  // ==================== AADHAAR (Digiboost gateway) ====================
 
-    if (!yob || yob.length !== 4) {
-      toast.error('Please enter your Year of Birth (4 digits)');
-      return;
-    }
-
-    if (!fullName || fullName.trim().length < 3) {
-      toast.error('Please enter your Full Name');
-      return;
-    }
-
-    if (aadhaarFile.size > 5 * 1024 * 1024) {
-      toast.error('File size should be less than 5MB');
-      return;
-    }
-
-    setLoading(true);
+  const runFinalize = async (clientId) => {
+    setAutoFinalizing(true);
     try {
-      const response = await kycService.uploadAadhaar(aadhaarFile, yob, fullName);
-
+      const response = await kycService.finalizeDigiLocker(clientId);
       if (response.success) {
         toast.success('Aadhaar verified successfully!');
-        setAadhaarVerified(true);
-        setSubStep(2); // Move to PAN verification
+        if (singleStep) {
+          onNext(); // Dashboard: Aadhaar only — close panel and refresh
+        } else {
+          setSubStep(2); // Stepper flow: continue to PAN
+        }
+      } else {
+        toast.error(
+          response.message ||
+          'Aadhaar verification failed. Please ensure you completed authorization, then click "Complete Verification".'
+        );
       }
     } catch (error) {
-      if (error.error === 'retry_limit_exceeded') {
-        toast.error(error.message);
-        setRetriesLeft(0);
-      } else {
-        toast.error(error.message || error.errors?.pdf_file?.[0] || 'Aadhaar verification failed');
-        if (error.retries_left !== undefined) {
-          setRetriesLeft(error.retries_left);
-        }
+      toast.error(error.message || error.error || 'Aadhaar verification failed.');
+    } finally {
+      setAutoFinalizing(false);
+    }
+  };
+
+  const stopPolling = () => {
+    if (pollRef.current) {
+      clearInterval(pollRef.current);
+      pollRef.current = null;
+    }
+  };
+
+  const stopMsgListener = () => {
+    if (msgHandlerRef.current) {
+      window.removeEventListener('message', msgHandlerRef.current);
+      msgHandlerRef.current = null;
+    }
+  };
+
+  const handleDigiLockerInit = async () => {
+    setLoading(true);
+    try {
+      const response = await kycService.initDigiLocker();
+      if (!response.success) {
+        toast.error(response.message || 'Failed to start DigiLocker.');
+        return;
       }
+
+      const { client_id, redirect_url } = response;
+      // NOTE: `response.token` is returned by the backend for future Surepass SDK
+      // embedding (SurepassDigiboost SDK widget). For our popup-URL approach the
+      // token is already embedded inside redirect_url by Surepass, so we don't
+      // need it separately. This is the officially supported non-SDK flow.
+      setDigilockerClientId(client_id);
+      setGatewayUrl(redirect_url);
+
+      // Open the Surepass Digiboost gateway as a named popup window.
+      // NOT using 'noopener' so the gateway page can postMessage back to us
+      // and we can detect popup closure.
+      const popup = window.open(
+        redirect_url,
+        'digilocker_gateway',
+        'width=640,height=720,scrollbars=yes,resizable=yes,left=200,top=80'
+      );
+
+      if (!popup || popup.closed) {
+        // Popup blocked — fall back gracefully
+        toast(
+          'Popup was blocked. Please allow popups for this site, then click "Open DigiLocker" to retry.',
+          { icon: '⚠️', duration: 6000 }
+        );
+        setGatewayOpen(true);
+        return;
+      }
+
+      popupRef.current = popup;
+      setGatewayOpen(true);
+      toast.success('Complete Aadhaar authorization in the DigiLocker window.');
+
+      // Known Surepass / DigiLocker origins that may postMessage back.
+      // Only accept completion events from these domains for security.
+      const TRUSTED_ORIGINS = [
+        'https://sandbox.surepass.io',
+        'https://kyc-api.surepass.io',
+        'https://app.surepass.io',
+        'https://surepass.io',
+        'https://digilocker.gov.in',
+      ];
+
+      // Define cleanup first so poll and listener can reference it safely.
+      const cleanup = () => {
+        stopPolling();
+        stopMsgListener();
+        popupRef.current = null;
+        setGatewayOpen(false);
+      };
+
+      // Listen for postMessage completion event from Surepass Digiboost gateway.
+      // Store in msgHandlerRef so the unmount effect can remove it if needed.
+      const handleMessage = (event) => {
+        // Reject messages from untrusted origins
+        if (!TRUSTED_ORIGINS.includes(event.origin)) return;
+
+        // Surepass gateway sends a message when DigiLocker authorization completes.
+        // Require client_id to match to prevent replay across concurrent sessions.
+        const d = event.data || {};
+        if (
+          (d.type === 'DIGILOCKER_SUCCESS' ||
+           d.type === 'SUREPASS_DIGILOCKER_SUCCESS' ||
+           d.event === 'success') &&
+          (!d.client_id || d.client_id === client_id)
+        ) {
+          cleanup();
+          runFinalize(client_id);
+        }
+      };
+      msgHandlerRef.current = handleMessage;
+      window.addEventListener('message', handleMessage);
+
+      // Poll for popup closure as a fallback (e.g. user closes popup after completing)
+      pollRef.current = setInterval(() => {
+        if (popup.closed) {
+          cleanup();
+          runFinalize(client_id);
+        }
+      }, 800);
+
+    } catch (error) {
+      toast.error(error.message || error.error || 'Failed to initialize DigiLocker.');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleManualFinalize = async () => {
+    if (!digilockerClientId) {
+      toast.error('No active DigiLocker session. Please restart.');
+      return;
+    }
+    stopPolling();
+    stopMsgListener();
+    await runFinalize(digilockerClientId);
+  };
+
+  const handleRestart = () => {
+    stopPolling();
+    stopMsgListener();
+    if (popupRef.current && !popupRef.current.closed) popupRef.current.close();
+    popupRef.current = null;
+    setGatewayOpen(false);
+    setDigilockerClientId(null);
+    setGatewayUrl(null);
+    setAutoFinalizing(false);
   };
 
   // ==================== PAN ====================
@@ -135,60 +229,20 @@ const Step3KYC = ({ onNext, onPrevious }) => {
 
       if (response.success) {
         toast.success('PAN verified successfully!');
-        setPanVerified(true);
-        setPanAadhaarLinked(response.data?.aadhaar_linked || false);
-        
+
         if (!response.data?.aadhaar_linked) {
           toast('PAN and Aadhaar are not linked. Please link them for full access.', {
             duration: 5000,
             icon: '⚠️',
           });
         }
-        
-        setSubStep(3); // Move to Bank verification
+
+        onNext(); // KYC complete — Aadhaar + PAN done
       }
     } catch (error) {
       toast.error(error.message || 'PAN verification failed');
     } finally {
       setLoading(false);
-    }
-  };
-
-  // ==================== BANK ====================
-  const handleBankVerify = async () => {
-    if (!accountNumber || !ifscCode) {
-      toast.error('Please enter account number and IFSC code');
-      return;
-    }
-
-    if (ifscCode.length !== 11) {
-      toast.error('IFSC code should be 11 characters');
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const response = await kycService.verifyBank(accountNumber, ifscCode);
-
-      if (response.success) {
-        toast.success('Bank account verified successfully!');
-        setBankVerified(true);
-        onNext(); // Complete KYC
-      }
-    } catch (error) {
-      toast.error(error.message || 'Bank verification failed');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSkipBank = async () => {
-    try {
-      await kycService.skipBank();
-      toast.success('Bank verification skipped. You can add it later.');
-      onNext(); // Complete KYC without bank
-    } catch (error) {
-      toast.error('Failed to skip bank verification');
     }
   };
 
@@ -206,89 +260,86 @@ const Step3KYC = ({ onNext, onPrevious }) => {
           <span>2</span>
           <label>PAN</label>
         </div>
-        <div className="substep-line"></div>
-        <div className={`substep-indicator ${subStep >= 3 ? 'active' : ''}`}>
-          <span>3</span>
-          <label>Bank</label>
-        </div>
       </div>
 
-      {/* ==================== SUB-STEP 1: AADHAAR ==================== */}
+      {/* ==================== SUB-STEP 1: AADHAAR (DigiLocker) ==================== */}
       {subStep === 1 && (
         <div className="kyc-substep">
-          <h3>Upload Aadhaar Card</h3>
-          <p className="form-subtitle">Please upload your eAadhaar PDF file and provide details</p>
+          <h3>Verify Aadhaar via DigiLocker</h3>
+          <p className="form-subtitle">We use Surepass Digiboost to securely fetch your Aadhaar details</p>
 
-          <div className="form-row">
-            <div className="form-group">
-              <label>Full Name (as on Aadhaar) *</label>
-              <input
-                type="text"
-                placeholder="Enter full name"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                disabled={loading}
-              />
-            </div>
+          {!gatewayOpen ? (
+            <>
+              <div className="info-box">
+                <p className="info-item">
+                  {renderIcon('document')} A DigiLocker authorization window will open
+                </p>
+                <p className="info-item">
+                  {renderIcon('lock')} Authorize access to your Aadhaar in DigiLocker
+                </p>
+                <p className="info-item">
+                  {renderIcon('check')} Verification completes automatically when you finish
+                </p>
+              </div>
+              <div className="form-actions">
+                <button type="button" className="btn-secondary" onClick={onPrevious} disabled={loading}>
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={handleDigiLockerInit}
+                  disabled={loading}
+                >
+                  {loading ? 'Opening DigiLocker...' : 'Verify Aadhaar via DigiLocker'}
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="info-box" style={{ marginBottom: '16px' }}>
+                {autoFinalizing ? (
+                  <p className="info-item">
+                    {renderIcon('check')} Authorization received — verifying Aadhaar...
+                  </p>
+                ) : (
+                  <p className="info-item">
+                    {renderIcon('warning')} Complete the DigiLocker authorization in the popup window.
+                    Verification will proceed automatically once you finish.
+                  </p>
+                )}
+              </div>
 
-            <div className="form-group">
-              <label>Year of Birth *</label>
-              <input
-                type="text"
-                placeholder="YYYY (e.g., 1990)"
-                value={yob}
-                onChange={(e) => setYob(e.target.value.replace(/\D/g, ''))}
-                maxLength="4"
-                disabled={loading}
-              />
-            </div>
-          </div>
+              {/* Fallback if popup was blocked */}
+              {gatewayUrl && (
+                <p className="form-subtitle" style={{ marginBottom: '8px' }}>
+                  Popup not opening?{' '}
+                  <a href={gatewayUrl} target="_blank" rel="noopener noreferrer">
+                    Click here to open DigiLocker
+                  </a>
+                </p>
+              )}
 
-          <div className="form-group">
-            <label>Aadhaar PDF File *</label>
-            <input
-              type="file"
-              accept="application/pdf"
-              onChange={(e) => setAadhaarFile(e.target.files[0])}
-              disabled={loading || retriesLeft === 0}
-            />
-            {aadhaarFile && (
-              <span className="file-name">{aadhaarFile.name}</span>
-            )}
-          </div>
-
-          <div className="info-box">
-            <p className="info-item">
-              {renderIcon('document')} Upload eAadhaar PDF (Max 5MB)
-            </p>
-            <p className="info-item">
-              {renderIcon('lock')} Your data is encrypted and secure
-            </p>
-            {retriesLeft < 5 && retriesLeft > 0 && (
-              <p className="info-item retry-warning">
-                {renderIcon('warning')} Retries left: {retriesLeft}
-              </p>
-            )}
-            {retriesLeft === 0 && (
-              <p className="info-item retry-error">
-                {renderIcon('warning')} Maximum retries reached. Please try again after 10 minutes.
-              </p>
-            )}
-          </div>
-
-          <div className="form-actions">
-            <button type="button" className="btn-secondary" onClick={onPrevious} disabled={loading}>
-              Previous
-            </button>
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={handleAadhaarUpload}
-              disabled={loading || !aadhaarFile || !yob || !fullName || retriesLeft === 0}
-            >
-              {loading ? 'Verifying...' : 'Verify Aadhaar'}
-            </button>
-          </div>
+              <div className="form-actions">
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={handleRestart}
+                  disabled={loading || autoFinalizing}
+                >
+                  Restart
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={handleManualFinalize}
+                  disabled={loading || autoFinalizing}
+                >
+                  {autoFinalizing ? 'Verifying...' : 'Complete Verification'}
+                </button>
+              </div>
+            </>
+          )}
         </div>
       )}
 
@@ -331,74 +382,6 @@ const Step3KYC = ({ onNext, onPrevious }) => {
               disabled={loading || panNumber.length !== 10}
             >
               {loading ? 'Verifying...' : 'Verify PAN'}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ==================== SUB-STEP 3: BANK ==================== */}
-      {subStep === 3 && (
-        <div className="kyc-substep">
-          <h3>Verify Bank Account (Optional)</h3>
-          <p className="form-subtitle">Add your bank account for withdrawals</p>
-
-          <div className="form-row">
-            <div className="form-group">
-              <label>Account Number</label>
-              <input
-                type="text"
-                placeholder="1234567890"
-                value={accountNumber}
-                onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, ''))}
-                disabled={loading}
-              />
-            </div>
-
-            <div className="form-group">
-              <label>IFSC Code</label>
-              <input
-                type="text"
-                placeholder="SBIN0001234"
-                value={ifscCode}
-                onChange={(e) => setIfscCode(e.target.value.toUpperCase())}
-                maxLength="11"
-                disabled={loading}
-                style={{ textTransform: 'uppercase' }}
-              />
-            </div>
-          </div>
-
-          <div className="info-box">
-            <p className="info-item">
-              {renderIcon('bank')} Bank verification is optional
-            </p>
-            <p className="info-item">
-              {renderIcon('money')} Required for investment withdrawals
-            </p>
-            <p className="info-item">
-              {renderIcon('skip')} You can skip and add later
-            </p>
-          </div>
-
-          <div className="form-actions">
-            <button type="button" className="btn-secondary" onClick={() => setSubStep(2)} disabled={loading}>
-              Previous
-            </button>
-            <button
-              type="button"
-              className="btn-tertiary"
-              onClick={handleSkipBank}
-              disabled={loading}
-            >
-              Skip for Now
-            </button>
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={handleBankVerify}
-              disabled={loading || !accountNumber || !ifscCode}
-            >
-              {loading ? 'Verifying...' : 'Verify Bank'}
             </button>
           </div>
         </div>

@@ -4,9 +4,10 @@ import authService from '../services/authService';
 
 const Step2PersonalDetails = ({ onNext, onPrevious }) => {
   const [loading, setLoading] = useState(false);
-  const [currentUser, setCurrentUser] = useState(null);
+
   const [formData, setFormData] = useState({
     username: '',
+    legal_full_name: '',
     email: '',
     date_of_birth: '',
     is_indian_citizen: null,
@@ -20,14 +21,13 @@ const Step2PersonalDetails = ({ onNext, onPrevious }) => {
   const fetchUserData = async () => {
     try {
       const userData = await authService.getCurrentUser();
-      setCurrentUser(userData);
-      
       // Pre-fill form with existing data
       setFormData({
         username: userData.username || '',
+        legal_full_name: userData.legal_full_name || '',
         email: userData.email || '',
         date_of_birth: userData.date_of_birth || '',
-        is_indian_citizen: userData.is_indian, 
+        is_indian_citizen: userData.is_indian,
       });
     } catch (error) {
       console.error('Error fetching user data:', error);
@@ -46,6 +46,7 @@ const Step2PersonalDetails = ({ onNext, onPrevious }) => {
   
   if (
     !formData.username ||
+    !formData.legal_full_name ||
     !formData.email ||
     !formData.date_of_birth ||
     formData.is_indian_citizen === null
@@ -56,6 +57,7 @@ const Step2PersonalDetails = ({ onNext, onPrevious }) => {
 
   const payload = {
     username: formData.username,
+    legal_full_name: formData.legal_full_name,
     email: formData.email,
     date_of_birth: formData.date_of_birth,
     is_indian: formData.is_indian_citizen,
@@ -97,6 +99,18 @@ const Step2PersonalDetails = ({ onNext, onPrevious }) => {
             name="username"
             placeholder="Enter your name"
             value={formData.username}
+            onChange={handleChange}
+            required
+          />
+        </div>
+
+        <div className="form-group">
+          <label>Full Name (as on government ID) *</label>
+          <input
+            type="text"
+            name="legal_full_name"
+            placeholder="Enter your full name exactly as on Aadhaar / PAN"
+            value={formData.legal_full_name}
             onChange={handleChange}
             required
           />

@@ -36,7 +36,7 @@ const AdminUserDetail = () => {
   const [actionLoading, setActionLoading] = useState(false);
 
   const handleInvest = (userId) => {
-    navigate(`/admin/users/${userId}/investment`);
+    navigate(`/panel/users/${userId}/investment`);
   };
 
   useEffect(() => {
@@ -309,7 +309,7 @@ const AdminUserDetail = () => {
     <div className="admin-user-detail-page">
       {/* Header */}
       <div className="detail-header">
-        <button className="btn-back" onClick={() => navigate("/admin/users")}>
+        <button className="btn-back" onClick={() => navigate("/panel/users")}>
           {renderIcon("back")}
           Back to Users
         </button>

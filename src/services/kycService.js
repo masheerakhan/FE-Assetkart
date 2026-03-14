@@ -1,12 +1,44 @@
 import api from './api';
 
 const kycService = {
-  // Upload Aadhaar PDF
-// Upload Aadhaar PDF
+  // ── DigiLocker Aadhaar ──────────────────────────────────────────────────────
+
+  initDigiLocker: async () => {
+    try {
+      const response = await api.post('/kyc/aadhaar/digilocker/init/');
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { error: 'Failed to initialize DigiLocker' };
+    }
+  },
+
+  getDigiLockerStatus: async (clientId) => {
+    try {
+      const response = await api.get('/kyc/aadhaar/digilocker/status/', {
+        params: { client_id: clientId },
+      });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { error: 'Failed to fetch DigiLocker status' };
+    }
+  },
+
+  finalizeDigiLocker: async (clientId) => {
+    try {
+      const response = await api.post('/kyc/aadhaar/digilocker/finalize/', {
+        client_id: clientId,
+      });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { error: 'Failed to finalize DigiLocker verification' };
+    }
+  },
+
+  // Upload Aadhaar PDF (legacy — kept for fallback)
   uploadAadhaar: async (file, yob, fullName) => {
     try {
       const formData = new FormData();
-      formData.append('pdf_file', file);  // Changed from 'file' to 'pdf_file'
+      formData.append('pdf_file', file);
       if (yob) formData.append('yob', yob);
       if (fullName) formData.append('full_name', fullName);
 
@@ -49,12 +81,7 @@ const kycService = {
 
   // Skip Bank Verification
   skipBank: async () => {
-    try {
-      // Just return success - bank is optional
-      return { success: true, message: 'Bank verification skipped' };
-    } catch (error) {
-      throw error.response?.data || { error: 'Failed to skip bank verification' };
-    }
+    return { success: true, message: 'Bank verification skipped' };
   },
 
   // Get KYC Status

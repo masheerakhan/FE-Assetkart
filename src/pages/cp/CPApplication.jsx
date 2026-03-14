@@ -105,8 +105,7 @@ const CPApplication = () => {
   const checkExistingApplication = async () => {
     try {
       setChecking(true);
-      const result = await cpApplicationService.checkStatus();
-
+      const result = await cpApplicationService.getApplicationStatus();
       if (result?.success && result?.hasApplication) {
         navigate('/cp/application-status');
       }

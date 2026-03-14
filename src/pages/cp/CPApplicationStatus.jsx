@@ -32,8 +32,7 @@ const CPApplicationStatus = () => {
 
   const fetchApplicationStatus = async () => {
     try {
-      const result = await cpApplicationService.checkStatus();
-      
+      const result = await cpApplicationService.getApplicationStatus();
       if (result.success && result.hasApplication) {
         setApplication(result.data);
       } else {

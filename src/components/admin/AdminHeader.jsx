@@ -37,7 +37,7 @@ const AdminHeader = ({ user, onLogout }) => {
             type: 'CP Applications',
             count: cpCount,
             message: `${cpCount} pending CP application${cpCount > 1 ? 's' : ''}`,
-            link: '/admin/cp/applications',
+            link: '/panel/cp/applications',
             icon: '📋'
           });
         }
@@ -48,7 +48,7 @@ const AdminHeader = ({ user, onLogout }) => {
             type: 'Investments',
             count: investmentCount ,
             message: `${investmentCount } pending investment${investmentCount  > 1 ? 's' : ''}`,
-            link: '/admin/investments',
+            link: '/panel/investments',
             icon: '💰'
           });
         }
@@ -59,7 +59,7 @@ const AdminHeader = ({ user, onLogout }) => {
             type: 'KYC',
             count: kycCount,
             message: `${kycCount} pending KYC verification${kycCount > 1 ? 's' : ''}`,
-            link: '/admin/kyc',
+            link: '/panel/kyc',
             icon: '✓'
           });
         }

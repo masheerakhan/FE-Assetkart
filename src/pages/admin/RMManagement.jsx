@@ -20,7 +20,7 @@ const RMManagement = () => {
       setError(null);
       
       console.log('🔵 Fetching RMs...');
-      const response = await api.get('/admin/rms/');
+      const response = await api.get('/panel/rms/');
       console.log('✅ RM Response:', response.data);
       
       if (response.data.success) {
@@ -38,11 +38,11 @@ const RMManagement = () => {
   };
 
   const viewRMCustomers = (rmId) => {
-    navigate(`/admin/rms/${rmId}/customers`);
+    navigate(`/panel/rms/${rmId}/customers`);
   };
 
   const createNewRM = () => {
-    navigate('/admin/users/create', { state: { role: 'relationship_manager' } });
+    navigate('/panel/users/create', { state: { role: 'relationship_manager' } });
   };
 
   if (loading) {
@@ -147,7 +147,7 @@ const RMManagement = () => {
                 </button>
                 <button 
                   className="btn-secondary"
-                  onClick={() => navigate(`/admin/users/${rm.id}`)}
+                  onClick={() => navigate(`/panel/users/${rm.id}`)}
                 >
                   View Details
                 </button>

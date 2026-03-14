@@ -225,7 +225,7 @@ const fetchKYC = async () => {
         className="btn-action btn-view"
         onClick={(e) => {
           e.stopPropagation();
-          navigate(`/admin/kyc/${kyc.id}`);
+          navigate(`/panel/kyc/${kyc.id}`);
         }}
         title="View Details"
       >
@@ -331,7 +331,7 @@ const fetchKYC = async () => {
         columns={columns}
         data={kycList}
         loading={loading}
-        onRowClick={(kyc) => navigate(`/admin/kyc/${kyc.id}`)}
+        onRowClick={(kyc) => navigate(`/panel/kyc/${kyc.id}`)}
         actions={renderActions}
         emptyMessage={
           activeTab === 'pending' 

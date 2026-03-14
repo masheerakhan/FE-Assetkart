@@ -24,22 +24,22 @@ const ProtectedRoute = ({ children, requireAdmin = false, requireCP = false }) =
     return <Navigate to="/login" replace />;
   }
 
-  // Check admin access
+  // Check admin access - use role slug
   if (requireAdmin) {
-    if (user?.role !== 'admin' && !user?.is_admin) {
+    if (user?.role?.slug !== 'admin' && !user?.is_admin) {
       return <Navigate to="/dashboard" replace />;
     }
   }
 
-  // Check CP access
+  // Check CP access - use role slug
   if (requireCP) {
-    const isCP = user?.role === 'channel_partner' || user?.is_cp === true;
+    const isCP = user?.role?.slug === 'channel_partner' || user?.is_cp === true;
     const isActiveCP = isCP && (user?.cp_status === 'approved' || user?.is_active_cp === true);
     
     if (!isActiveCP) {
       // If CP but not approved, redirect to status page
       if (isCP) {
-        return <Navigate to="/cp/status" replace />;
+        return <Navigate to="/cp/application-status" replace />;
       }
       // Not a CP at all, redirect to dashboard
       return <Navigate to="/dashboard" replace />;

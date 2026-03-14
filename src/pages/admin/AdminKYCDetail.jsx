@@ -150,7 +150,7 @@ const fetchKYCDetail = async () => {
     <div className="admin-kyc-detail-page">
       {/* Header */}
       <div className="detail-header">
-        <button className="btn-back" onClick={() => navigate('/admin/kyc')}>
+        <button className="btn-back" onClick={() => navigate('/panel/kyc')}>
           {renderIcon('back')}
           Back to KYC List
         </button>

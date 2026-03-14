@@ -409,7 +409,7 @@ const AdminInvestmentDetail = () => {
     <div className="admin-investment-detail-page">
       {/* Header */}
       <div className="detail-header">
-        <button className="btn-back" onClick={() => navigate('/admin/investments')}>
+        <button className="btn-back" onClick={() => navigate('/panel/investments')}>
           {renderIcon('back')}
           Back to Investments
         </button>

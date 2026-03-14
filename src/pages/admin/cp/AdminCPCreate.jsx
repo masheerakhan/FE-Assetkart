@@ -306,7 +306,7 @@ const AdminCPCreate = () => {
         
         // Redirect after 10 seconds or when modal is closed
         setTimeout(() => {
-          navigate(`/admin/cp/${response.data.id}/detail`);
+          navigate(`/panel/cp/${response.data.id}/detail`);
         }, 10000);
       } else {
         toast.error(response.error || 'Failed to create CP');
@@ -377,7 +377,7 @@ const AdminCPCreate = () => {
       <div className="admin-cp-create-container">
         {/* Header */}
         <div className="create-cp-header">
-          <button className="btn-back" onClick={() => navigate('/admin/cp')}>
+          <button className="btn-back" onClick={() => navigate('/panel/cp')}>
             <FiArrowLeft size={20} />
             Back to CPs
           </button>
@@ -828,7 +828,7 @@ const AdminCPCreate = () => {
             <button
               type="button"
               className="btn-cancel"
-              onClick={() => navigate('/admin/cp')}
+              onClick={() => navigate('/panel/cp')}
               disabled={submitting}
             >
               Cancel
@@ -909,7 +909,7 @@ Email: ${createdCredentials.email}`;
                 className="btn-close-modal"
                 onClick={() => {
                   setShowCredentials(false);
-                  navigate(`/admin/cp`);
+                  navigate(`/panel/cp`);
                 }}
               >
                 Close

@@ -171,19 +171,19 @@ const AdminDashboard = () => {
       <div className="dashboard-actions">
         <h2>Quick Actions</h2>
         <div className="actions-grid">
-          <button className="action-card" onClick={() => navigate('/admin/users')}>
+          <button className="action-card" onClick={() => navigate('/panel/users')}>
             <span className="action-icon">{renderIcon('users')}</span>
             <span className="action-label">Manage Users</span>
           </button>
-          <button className="action-card" onClick={() => navigate('/admin/kyc')}>
+          <button className="action-card" onClick={() => navigate('/panel/kyc')}>
             <span className="action-icon">{renderIcon('kyc')}</span>
             <span className="action-label">Review KYC</span>
           </button>
-          <button className="action-card" onClick={() => navigate('/admin/properties')}>
+          <button className="action-card" onClick={() => navigate('/panel/properties')}>
             <span className="action-icon">{renderIcon('properties')}</span>
             <span className="action-label">Manage Investments</span>
           </button>
-          <button className="action-card" onClick={() => navigate('/admin/investments')}>
+          <button className="action-card" onClick={() => navigate('/panel/investments')}>
             <span className="action-icon">{renderIcon('investments')}</span>
             <span className="action-label">View Investments</span>
           </button>

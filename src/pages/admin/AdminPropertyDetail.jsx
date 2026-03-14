@@ -216,7 +216,7 @@ const handleSaveStatus = async () => {
         response = await adminService.deleteProperty(propertyId);
         if (response.success) {
           toast.success(response.message);
-          navigate('/admin/properties');
+          navigate('/panel/properties');
           return;
         }
       } else {
@@ -309,7 +309,7 @@ const handleSaveStatus = async () => {
     <div className="admin-property-detail-page">
       {/* Header */}
       <div className="detail-header">
-        <button className="btn-back" onClick={() => navigate('/admin/properties')}>
+        <button className="btn-back" onClick={() => navigate('/panel/properties')}>
           {renderIcon('back')}
           Back to Properties
         </button>
@@ -317,7 +317,7 @@ const handleSaveStatus = async () => {
         <div className="detail-actions">
           <button
             className="btn-action-detail btn-edit-large"
-            onClick={() => navigate(`/admin/properties/${propertyId}/edit`)}
+            onClick={() => navigate(`/panel/properties/${propertyId}/edit`)}
           >
             {renderIcon('edit')}
             Edit Property

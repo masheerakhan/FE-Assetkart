@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
 import propertyService from '../services/propertyService';
 import investmentService from '../services/investmentService';
+import kycService from '../services/kycService';
 import PropertyMap from '../components/PropertyMap'
 
 import '../styles/PropertyDetail.css';
@@ -153,12 +154,30 @@ useEffect(() => {
     }
   };
 
-  const handleInvestNow = () => {
+  const handleInvestNow = async () => {
     if (!isAuthenticated) {
       toast.error('Please login to invest');
       navigate('/login');
       return;
     }
+
+    // KYC gate: Aadhaar + PAN must be verified
+    try {
+      const kycStatus = await kycService.getKYCStatus();
+      const data = kycStatus?.data || {};
+      if (!data.aadhaar_verified || !data.pan_verified) {
+        const missing = [];
+        if (!data.aadhaar_verified) missing.push('Aadhaar');
+        if (!data.pan_verified) missing.push('PAN');
+        toast.error(`Complete KYC before investing. Pending: ${missing.join(', ')}.`, { duration: 5000 });
+        navigate('/dashboard');
+        return;
+      }
+    } catch {
+      toast.error('Could not verify KYC status. Please try again.');
+      return;
+    }
+
     setShowInvestModal(true);
   };
 
@@ -345,7 +364,6 @@ useEffect(() => {
   // ================================
   // 2️⃣ PROPERTY LIMIT VALIDATIONS
   // ================================
-  const minInvestment = parseFloat(property.minimum_investment);
   const maxInvestment = property.maximum_investment
     ? parseFloat(property.maximum_investment)
     : null;

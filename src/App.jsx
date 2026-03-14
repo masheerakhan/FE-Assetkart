@@ -54,9 +54,9 @@ function App() {
           
           <Routes>
             {/* ========================================
-                ADMIN ROUTES - No Header/Footer
+                ADMIN PANEL - React admin UI at /panel/* (Django admin stays at /admin/)
                 ======================================== */}
-            <Route path="/admin/*" element={<AdminRoutes />} />
+            <Route path="/panel/*" element={<AdminRoutes />} />
 
             {/* ========================================
                 CP ROUTES - No Header/Footer (they have their own)

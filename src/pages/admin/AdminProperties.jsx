@@ -242,7 +242,7 @@ const AdminProperties = () => {
         className="btn-action btn-view"
         onClick={(e) => {
           e.stopPropagation();
-          navigate(`/admin/properties/${property.id}`);
+          navigate(`/panel/properties/${property.id}`);
         }}
         title="View Details"
       >
@@ -253,7 +253,7 @@ const AdminProperties = () => {
         className="btn-action btn-edit"
         onClick={(e) => {
           e.stopPropagation();
-          navigate(`/admin/properties/${property.id}/edit`);
+          navigate(`/panel/properties/${property.id}/edit`);
         }}
         title="Edit Property"
       >
@@ -295,7 +295,7 @@ const AdminProperties = () => {
         </div>
         <button
           className="btn-primary-admin"
-          onClick={() => navigate('/admin/properties/create')}
+          onClick={() => navigate('/panel/properties/create')}
         >
           {renderIcon('add')}
           Add New Property
@@ -383,7 +383,7 @@ const AdminProperties = () => {
         columns={columns}
         data={properties}
         loading={loading}
-        onRowClick={(property) => navigate(`/admin/properties/${property.id}`)}
+        onRowClick={(property) => navigate(`/panel/properties/${property.id}`)}
         actions={renderActions}
         emptyMessage="No properties found"
       />

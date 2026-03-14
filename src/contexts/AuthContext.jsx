@@ -77,8 +77,8 @@ const navigateByRole = (userData) => {
   // Admin role
   if (roleSlug === 'admin' || userData.is_admin) {
   // if (userData.role?.slug === 'admin' || userData.is_admin) {
-    console.log('✅ ADMIN DETECTED - Going to /admin');
-    navigate('/admin');
+    console.log('✅ ADMIN DETECTED - Going to /panel');
+    navigate('/panel');
     return;
   }
 

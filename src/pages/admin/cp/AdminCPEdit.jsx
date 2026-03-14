@@ -104,12 +104,12 @@ const AdminCPEdit = () => {
         });
       } else {
         toast.error(response.error || 'Failed to load CP details');
-        navigate('/admin/cp');
+        navigate('/panel/cp');
       }
     } catch (err) {
       toast.error('Failed to load CP details');
       console.error('Error fetching CP:', err);
-      navigate('/admin/cp');
+      navigate('/panel/cp');
     } finally {
       setLoading(false);
     }
@@ -154,7 +154,7 @@ const AdminCPEdit = () => {
     
     if (response.success) {
       toast.success('CP updated successfully!');
-      navigate(`/admin/cp/${cpId}`);
+      navigate(`/panel/cp/${cpId}`);
     } else {
       toast.error(response.error || 'Failed to update CP');
       if (response.errors) {
@@ -210,7 +210,7 @@ const AdminCPEdit = () => {
       <div className="admin-cp-create-container">
         {/* Header */}
         <div className="create-cp-header">
-          <button className="btn-back" onClick={() => navigate(`/admin/cp/${cpId}`)}>
+          <button className="btn-back" onClick={() => navigate(`/panel/cp/${cpId}`)}>
             <FiArrowLeft size={20} />
             Back to CP Detail
           </button>
@@ -527,7 +527,7 @@ const AdminCPEdit = () => {
             <button
               type="button"
               className="btn-cancel"
-              onClick={() => navigate(`/admin/cp/${cpId}`)}
+              onClick={() => navigate(`/panel/cp/${cpId}`)}
               disabled={submitting}
             >
               Cancel
