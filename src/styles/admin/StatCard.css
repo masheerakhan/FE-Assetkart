@@ -1,110 +1,123 @@
-/* ========================================
-   STAT CARD - Dashboard Statistics
-   ======================================== */
+/* ================================================
+   STAT CARD — Professional redesign
+   ================================================ */
 
 .stat-card {
-  background: white;
-  border: 2px solid #e0e0e0;
-  border-radius: 12px;
-  padding: 1.5rem;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 1.25rem 1.5rem;
   display: flex;
   align-items: center;
-  gap: 1.25rem;
-  transition: all 0.3s ease;
-  min-height: 110px;
+  gap: 1rem;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Accent bar on top */
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--stat-color, #6366f1);
+  opacity: 0;
+  transition: opacity 0.15s ease;
 }
 
 .stat-card:hover {
-  border-color: #000000;
-  transform: translateY(-4px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.07);
+}
+
+.stat-card:hover::before {
+  opacity: 1;
 }
 
 /* Icon */
 .stat-card-icon {
   flex-shrink: 0;
-  width: 50px;
-  height: 50px;
+  width: 44px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--stat-bg, #eef2ff);
   border-radius: 10px;
-  transition: all 0.3s ease;
-  color: white;
+  color: var(--stat-color, #6366f1);
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
 .stat-card:hover .stat-card-icon {
-  transform: scale(1.1);
+  background: var(--stat-color, #6366f1);
+  color: #fff;
 }
 
 .stat-card-icon svg {
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
 }
 
 /* Content */
 .stat-card-content {
   flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+  min-width: 0;
 }
 
 .stat-card-label {
-  font-size: 0.85rem;
-  color: #666;
+  display: block;
+  font-size: 0.72rem;
   font-weight: 600;
+  color: #94a3b8;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.07em;
+  margin-bottom: 0.3rem;
 }
 
 .stat-card-value {
-  font-size: 1.8rem;
+  display: block;
+  font-size: 1.75rem;
   font-weight: 700;
-  color: #1a1a1a;
+  color: #0f172a;
   line-height: 1;
+  letter-spacing: -0.02em;
 }
 
-.stat-card:hover .stat-card-value {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-/* Trend Indicator */
 .stat-card-trend {
-  font-size: 0.85rem;
+  display: inline-block;
+  font-size: 0.75rem;
   font-weight: 600;
-  margin-top: 0.25rem;
+  margin-top: 0.35rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
 }
 
 .stat-card-trend.positive {
-  color: #28a745;
+  color: #16a34a;
+  background: #dcfce7;
 }
 
 .stat-card-trend.negative {
-  color: #dc3545;
+  color: #dc2626;
+  background: #fee2e2;
 }
 
 /* Responsive */
 @media (max-width: 768px) {
   .stat-card {
-    padding: 1.25rem;
-    min-height: auto;
+    padding: 1rem 1.25rem;
   }
-  
   .stat-card-icon {
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
   }
-  
   .stat-card-icon svg {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
   }
-  
   .stat-card-value {
     font-size: 1.5rem;
   }

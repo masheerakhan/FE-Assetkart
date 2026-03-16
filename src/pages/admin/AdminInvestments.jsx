@@ -488,29 +488,29 @@ const AdminInvestments = () => {
       {/* Stats */}
       {!statsLoading && stats && (
         <div className="investment-stats">
-          <div className="stat-card-investment">
+          <div className="stat-card-investment" style={{'--stat-color':'#6366f1','--stat-bg':'rgba(99,102,241,0.1)'}}>
             <span className="stat-icon-invest">{renderIcon('trending')}</span>
             <div className="stat-content-invest">
               <span className="stat-label-invest">Total Investments</span>
               <span className="stat-value-invest">{stats.total_investments || 0}</span>
             </div>
           </div>
-          <div className="stat-card-investment">
+          <div className="stat-card-investment" style={{'--stat-color':'#0ea5e9','--stat-bg':'rgba(14,165,233,0.1)'}}>
             <span className="stat-icon-invest">{renderIcon('money')}</span>
             <div className="stat-content-invest">
               <span className="stat-label-invest">Total Amount</span>
               <span className="stat-value-invest">{formatCurrency(stats.total_investment_amount)}</span>
             </div>
           </div>
-          <div className="stat-card-investment">
-            <span className="stat-icon-invest stat-icon-warning">{renderIcon('clock')}</span>
+          <div className="stat-card-investment" style={{'--stat-color':'#f59e0b','--stat-bg':'rgba(245,158,11,0.1)'}}>
+            <span className="stat-icon-invest">{renderIcon('clock')}</span>
             <div className="stat-content-invest">
               <span className="stat-label-invest">Pending</span>
               <span className="stat-value-invest">{stats.pending_investments || 0}</span>
             </div>
           </div>
-          <div className="stat-card-investment">
-            <span className="stat-icon-invest stat-icon-success">{renderIcon('check')}</span>
+          <div className="stat-card-investment" style={{'--stat-color':'#10b981','--stat-bg':'rgba(16,185,129,0.1)'}}>
+            <span className="stat-icon-invest">{renderIcon('check')}</span>
             <div className="stat-content-invest">
               <span className="stat-label-invest">Approved</span>
               <span className="stat-value-invest">{stats.approved_investments || 0}</span>

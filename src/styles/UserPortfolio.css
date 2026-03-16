@@ -1,15 +1,11 @@
 .portfolio-page {
-  display: flex;
   min-height: 100vh;
   background: #f8f9fa;
   padding-top: 80px;
-  position: relative;
 }
 
 .portfolio-main {
-  flex: 1;
   padding: 2rem 3rem;
-  margin-left: 280px;
   min-height: calc(100vh - 80px);
 }
 

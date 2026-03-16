@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import Sidebar from '../components/Sidebar';
 import PropertyCard from '../components/PropertyCard';
 import '../styles/Wishlist.css';
 
@@ -47,7 +46,6 @@ const Wishlist = () => {
   if (loading) {
     return (
       <div className="wishlist-page">
-        <Sidebar />
         <main className="wishlist-main">
           <div className="loading-state">
             <div className="loading-spinner">Loading wishlist...</div>
@@ -59,8 +57,6 @@ const Wishlist = () => {
 
   return (
     <div className="wishlist-page">
-      <Sidebar />
-      
       <main className="wishlist-main">
         <div className="wishlist-header">
           <div>

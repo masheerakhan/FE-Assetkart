@@ -5,6 +5,8 @@ import { useAuth } from '../contexts/AuthContext';
 import authService from '../services/authService';
 import OTPModal from './OTPModal';
 import logoImage from '../assets/AssetKart-1.png';
+import { FaHandshake } from 'react-icons/fa';
+import { BiRupee } from 'react-icons/bi';
 import '../styles/LoginSignup.css';
 
 const LoginSignup = () => {
@@ -204,6 +206,7 @@ const LoginSignup = () => {
                       const value = e.target.value.replace(/\D/g, '');
                       setMobileNo(value);
                     }}
+                    onKeyDown={(e) => { if (e.key === 'Enter') handleSendOTP(); }}
                     placeholder="Enter mobile number"
                     maxLength="10"
                     className="phone-input"
@@ -237,14 +240,14 @@ const LoginSignup = () => {
               <div className="cp-cta-section">
                 <div className="cp-divider"></div>
                 <div className="cp-info-box">
-                  <div className="cp-icon">🤝</div>
+                  <div className="cp-icon"><FaHandshake size={32} /></div>
                   <div className="cp-content">
                     <h3>Want to Earn with AssetKart?</h3>
                     <p>Become a Channel Partner and earn attractive commissions</p>
                   </div>
                 </div>
                 <button className="become-cp-button" onClick={handleBecomeCP}>
-                  <span className="cp-btn-icon">💰</span>
+                  <span className="cp-btn-icon"><BiRupee size={22} /></span>
                   Become a Channel Partner
                 </button>
               </div>

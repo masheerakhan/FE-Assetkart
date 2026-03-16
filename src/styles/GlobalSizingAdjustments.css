@@ -249,6 +249,12 @@ body {
   padding: 1.5rem 1rem !important; /* Reduced from 2rem 1.5rem */
 }
 
+/* Respect the real collapsed sidebar layout instead of only hiding labels */
+.sidebar.collapsed {
+  width: 68px !important;
+  padding: 0 !important;
+}
+
 .sidebar-item {
   padding: 0.875rem 1rem !important; /* Reduced from 1rem 1.25rem */
   font-size: 0.9375rem !important; /* Reduced from 1rem */

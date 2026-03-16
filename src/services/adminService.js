@@ -1,5 +1,10 @@
 import api from "./api";
 
+let notificationCountsCache = null;
+let notificationCountsFetchedAt = 0;
+let notificationCountsPromise = null;
+const NOTIFICATION_COUNTS_TTL_MS = 5000;
+
 const adminService = {
   // ========================================
   // DASHBOARD STATS
@@ -256,6 +261,11 @@ const adminService = {
 
   refreshESignRequest: async (requestId) => {
     const response = await api.post(`/admin/documents/esign/${requestId}/refresh/`);
+    return response.data;
+  },
+
+  approveESignRequest: async (requestId) => {
+    const response = await api.post(`/admin/documents/esign/${requestId}/approve/`);
     return response.data;
   },
 
@@ -846,32 +856,53 @@ getInvestmentsPendingCount: async () => {
 
 // You can also add a method to get all notification counts at once
 getAllNotificationCounts: async () => {
-  try {
-    const [cpApplications, investments, kyc] = await Promise.all([
-      api.get('/admin/cp/applications/', { params: { status: 'pending' } }),
-      api.get('/admin/investments/', { params: { status: 'pending' } }),
-      api.get('/admin/kyc/pending/')
-    ]);
-
-    return {
-      success: true,
-      cpApplications: cpApplications.data.count || 0,
-      investments: investments.data.count || 0,
-      kyc: kyc.data.count || 0,
-      total: (cpApplications.data.count || 0) + 
-             (investments.data.count || 0) + 
-             (kyc.data.count || 0)
-    };
-  } catch (error) {
-    console.error('Error fetching notification counts:', error);
-    return {
-      success: false,
-      cpApplications: 0,
-      investments: 0,
-      kyc: 0,
-      total: 0
-    };
+  const now = Date.now();
+  if (
+    notificationCountsCache &&
+    now - notificationCountsFetchedAt < NOTIFICATION_COUNTS_TTL_MS
+  ) {
+    return notificationCountsCache;
   }
+
+  if (notificationCountsPromise) {
+    return notificationCountsPromise;
+  }
+
+  notificationCountsPromise = (async () => {
+    try {
+      const [cpApplications, pendingPayment, paymentApproved, kyc] = await Promise.all([
+        api.get('/admin/cp/applications/', { params: { status: 'pending' } }),
+        api.get('/admin/investments/', { params: { status: 'pending_payment' } }),
+        api.get('/admin/investments/', { params: { status: 'payment_approved' } }),
+        api.get('/admin/kyc/pending/')
+      ]);
+
+      const result = {
+        success: true,
+        cpApplications: cpApplications.data.count || 0,
+        investments: (pendingPayment.data.count || 0) + (paymentApproved.data.count || 0),
+        kyc: kyc.data.count || 0,
+      };
+
+      result.total = result.cpApplications + result.investments + result.kyc;
+      notificationCountsCache = result;
+      notificationCountsFetchedAt = Date.now();
+      return result;
+    } catch (error) {
+      console.error('Error fetching notification counts:', error);
+      return {
+        success: false,
+        cpApplications: 0,
+        investments: 0,
+        kyc: 0,
+        total: 0
+      };
+    } finally {
+      notificationCountsPromise = null;
+    }
+  })();
+
+  return notificationCountsPromise;
 },
 
 // Bulk payout

@@ -13,6 +13,7 @@ const AdminKYCDetail = () => {
   const [kyc, setKyc] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [showRawPayload, setShowRawPayload] = useState(false);
   
   // Modal states
   const [actionModal, setActionModal] = useState({
@@ -251,43 +252,168 @@ const fetchKYCDetail = async () => {
             </div>
           </div>
 
-          {/* Aadhaar Details */}
-{kyc.aadhaar_verified && (
-  <div className="info-section">
-    <h3>
-      <span className="section-icon">{renderIcon('document')}</span>
-      Aadhaar Details
-    </h3>
-    <div className="info-grid-detail">
-      <div className="info-item-detail">
-        <span className="info-label-detail">Aadhaar Number</span>
-        <span className="info-value-detail">
-          {kyc.aadhaar_number || 'N/A'}
-        </span>
-      </div>
-      <div className="info-item-detail">
-        <span className="info-label-detail">Name</span>
-        <span className="info-value-detail">{kyc.aadhaar_name || 'N/A'}</span>
-      </div>
-      <div className="info-item-detail">
-        <span className="info-label-detail">Date of Birth</span>
-        <span className="info-value-detail">
-          {kyc.aadhaar_dob 
-            ? new Date(kyc.aadhaar_dob).toLocaleDateString('en-IN')
-            : 'N/A'}
-        </span>
-      </div>
-      <div className="info-item-detail">
-        <span className="info-label-detail">Gender</span>
-        <span className="info-value-detail">{kyc.aadhaar_gender || 'N/A'}</span>
-      </div>
-      <div className="info-item-detail full-width">
-        <span className="info-label-detail">Address</span>
-        <span className="info-value-detail">{kyc.aadhaar_address || 'N/A'}</span>
-      </div>
-    </div>
-  </div>
-)}
+          {/* A. Profile Identity (declared by user) */}
+          {kyc.profile_identity && (
+            <div className="info-section">
+              <h3>
+                <span className="section-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/><circle cx="12" cy="7" r="4" stroke="currentColor" strokeWidth="2"/></svg>
+                </span>
+                Profile Identity (Declared)
+              </h3>
+              <div className="info-grid-detail">
+                <div className="info-item-detail">
+                  <span className="info-label-detail">Legal Full Name</span>
+                  <span className="info-value-detail">{kyc.profile_identity.legal_full_name || <em style={{color:'#f59e0b'}}>Not set</em>}</span>
+                </div>
+                <div className="info-item-detail">
+                  <span className="info-label-detail">Date of Birth</span>
+                  <span className="info-value-detail">
+                    {kyc.profile_identity.date_of_birth
+                      ? new Date(kyc.profile_identity.date_of_birth).toLocaleDateString('en-IN')
+                      : <em style={{color:'#f59e0b'}}>Not set</em>}
+                  </span>
+                </div>
+                {kyc.profile_identity.first_name && (
+                  <div className="info-item-detail">
+                    <span className="info-label-detail">First Name</span>
+                    <span className="info-value-detail">{kyc.profile_identity.first_name}</span>
+                  </div>
+                )}
+                {kyc.profile_identity.last_name && (
+                  <div className="info-item-detail">
+                    <span className="info-label-detail">Last Name</span>
+                    <span className="info-value-detail">{kyc.profile_identity.last_name}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* B. Aadhaar Returned Identity */}
+          {(kyc.aadhaar_verified || kyc.aadhaar_name) && (
+            <div className="info-section">
+              <h3>
+                <span className="section-icon">{renderIcon('document')}</span>
+                Aadhaar Returned Identity
+              </h3>
+              <div className="info-grid-detail">
+                <div className="info-item-detail">
+                  <span className="info-label-detail">Name (from Aadhaar)</span>
+                  <span className="info-value-detail">{kyc.aadhaar_name || 'N/A'}</span>
+                </div>
+                <div className="info-item-detail">
+                  <span className="info-label-detail">Date of Birth</span>
+                  <span className="info-value-detail">
+                    {kyc.aadhaar_dob
+                      ? new Date(kyc.aadhaar_dob).toLocaleDateString('en-IN')
+                      : 'N/A'}
+                  </span>
+                </div>
+                <div className="info-item-detail">
+                  <span className="info-label-detail">Gender</span>
+                  <span className="info-value-detail">{kyc.aadhaar_gender || 'N/A'}</span>
+                </div>
+                <div className="info-item-detail">
+                  <span className="info-label-detail">Aadhaar Last 4</span>
+                  <span className="info-value-detail">
+                    {kyc.aadhaar_number ? `XXXX XXXX ${kyc.aadhaar_number}` : 'N/A'}
+                  </span>
+                </div>
+                <div className="info-item-detail full-width">
+                  <span className="info-label-detail">Address</span>
+                  <span className="info-value-detail">{kyc.aadhaar_address || 'N/A'}</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* C. Identity Match Results */}
+          {(kyc.name_validation_status || kyc.dob_validation_status || kyc.name_match_score !== undefined) && (
+            <div className="info-section">
+              <h3>
+                <span className="section-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M9 11l3 3L22 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
+                </span>
+                Identity Match Results
+              </h3>
+              <div className="info-grid-detail">
+                <div className="info-item-detail">
+                  <span className="info-label-detail">Name Match</span>
+                  <span className="info-value-detail">
+                    <span style={{
+                      padding: '2px 10px', borderRadius: 12, fontSize: '0.82rem', fontWeight: 600,
+                      background: kyc.name_validation_status === 'passed' ? '#d1fae5' : kyc.name_validation_status === 'failed' ? '#fee2e2' : '#fef3c7',
+                      color:      kyc.name_validation_status === 'passed' ? '#065f46' : kyc.name_validation_status === 'failed' ? '#991b1b' : '#92400e',
+                    }}>
+                      {kyc.name_validation_status === 'passed' ? '✓ Passed' : kyc.name_validation_status === 'failed' ? '✗ Failed' : kyc.name_validation_status || '—'}
+                    </span>
+                  </span>
+                </div>
+                <div className="info-item-detail">
+                  <span className="info-label-detail">DOB Match</span>
+                  <span className="info-value-detail">
+                    <span style={{
+                      padding: '2px 10px', borderRadius: 12, fontSize: '0.82rem', fontWeight: 600,
+                      background: kyc.dob_validation_status === 'passed' ? '#d1fae5' : kyc.dob_validation_status === 'failed' ? '#fee2e2' : '#fef3c7',
+                      color:      kyc.dob_validation_status === 'passed' ? '#065f46' : kyc.dob_validation_status === 'failed' ? '#991b1b' : '#92400e',
+                    }}>
+                      {kyc.dob_validation_status === 'passed' ? '✓ Passed' : kyc.dob_validation_status === 'failed' ? '✗ Failed' : kyc.dob_validation_status || '—'}
+                    </span>
+                  </span>
+                </div>
+                {kyc.name_match_score !== null && kyc.name_match_score !== undefined && (
+                  <div className="info-item-detail">
+                    <span className="info-label-detail">Name Match Score</span>
+                    <span className="info-value-detail" style={{fontWeight:600}}>
+                      {kyc.name_match_score}%
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {kyc.validation_errors && Object.keys(kyc.validation_errors).length > 0 && (
+                <div className="warning-section rejected" style={{marginTop:'0.75rem'}}>
+                  <h4>⚠ Mismatch Details</h4>
+                  {kyc.validation_errors.name_mismatch && (
+                    <p>
+                      <strong>Name:</strong> Profile <em>"{kyc.validation_errors.name_mismatch.profile_name}"</em> vs Aadhaar <em>"{kyc.validation_errors.name_mismatch.aadhaar_name}"</em>
+                      {' '}(score: {(kyc.validation_errors.name_mismatch.score * 100).toFixed(0)}%)
+                    </p>
+                  )}
+                  {kyc.validation_errors.dob_mismatch && (
+                    <p>
+                      <strong>DOB:</strong> Profile <em>{kyc.validation_errors.dob_mismatch.profile_dob}</em> vs Aadhaar <em>{kyc.validation_errors.dob_mismatch.aadhaar_dob}</em>
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* D. Raw Provider Payload (collapsible) */}
+          {kyc.sanitized_aadhaar_response && (
+            <div className="info-section">
+              <h3
+                style={{cursor:'pointer', userSelect:'none'}}
+                onClick={() => setShowRawPayload(v => !v)}
+              >
+                <span className="section-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><polyline points="16 18 22 12 16 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/><polyline points="8 6 2 12 8 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
+                </span>
+                Raw Provider Payload {showRawPayload ? '▲' : '▼'}
+              </h3>
+              {showRawPayload && (
+                <pre style={{
+                  background:'#f8fafc', border:'1px solid #e2e8f0', borderRadius:8,
+                  padding:'1rem', fontSize:'0.78rem', overflowX:'auto',
+                  maxHeight:320, color:'#334155'
+                }}>
+                  {JSON.stringify(kyc.sanitized_aadhaar_response, null, 2)}
+                </pre>
+              )}
+            </div>
+          )}
 
           {/* PAN Details */}
           {kyc.pan_verified && (

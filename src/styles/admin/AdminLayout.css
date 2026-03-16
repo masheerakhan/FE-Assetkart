@@ -5,7 +5,7 @@
 .admin-layout {
   display: flex;
   min-height: 100vh;
-  background: #f5f5f5;
+  background: #f1f5f9;
 }
 
 /* ✅ FIXED: Main content area adjusts based on sidebar state */
@@ -29,7 +29,7 @@
   flex: 1;
   padding: 2rem;
   overflow-y: auto;
-  background: #f5f5f5;
+  background: #f1f5f9;
 }
 
 /* Loading State */

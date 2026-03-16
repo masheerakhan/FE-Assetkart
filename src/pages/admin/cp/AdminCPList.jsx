@@ -110,30 +110,36 @@ const AdminCPList = () => {
 
         {/* Stats */}
         <div className="cp-stats-admin">
-          <div className="cp-stat-card-admin">
-            <FiUsers size={32} />
-            <div>
+          <div className="cp-stat-card-admin" style={{'--stat-color':'#6366f1','--stat-bg':'rgba(99,102,241,0.1)'}}>
+            <div className="cp-stat-icon-wrap"><FiUsers size={20} /></div>
+            <div className="cp-stat-body">
               <div className="cp-stat-value-admin">{cps.length}</div>
               <div className="cp-stat-label-admin">Total CPs</div>
             </div>
           </div>
-          <div className="cp-stat-card-admin active">
-            <div className="stat-icon-check">✓</div>
-            <div>
+          <div className="cp-stat-card-admin" style={{'--stat-color':'#10b981','--stat-bg':'rgba(16,185,129,0.1)'}}>
+            <div className="cp-stat-icon-wrap">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17L4 12" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            </div>
+            <div className="cp-stat-body">
               <div className="cp-stat-value-admin">{activeCount}</div>
               <div className="cp-stat-label-admin">Active</div>
             </div>
           </div>
-          <div className="cp-stat-card-admin inactive">
-            <div className="stat-icon-x">✕</div>
-            <div>
+          <div className="cp-stat-card-admin" style={{'--stat-color':'#ef4444','--stat-bg':'rgba(239,68,68,0.1)'}}>
+            <div className="cp-stat-icon-wrap">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6L18 18" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/></svg>
+            </div>
+            <div className="cp-stat-body">
               <div className="cp-stat-value-admin">{inactiveCount}</div>
               <div className="cp-stat-label-admin">Inactive</div>
             </div>
           </div>
-          <div className="cp-stat-card-admin pending">
-            <div className="stat-icon-clock">⏱</div>
-            <div>
+          <div className="cp-stat-card-admin" style={{'--stat-color':'#f59e0b','--stat-bg':'rgba(245,158,11,0.1)'}}>
+            <div className="cp-stat-icon-wrap">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2"/><path d="M12 7V12L15 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
+            </div>
+            <div className="cp-stat-body">
               <div className="cp-stat-value-admin">{pendingCount}</div>
               <div className="cp-stat-label-admin">Pending</div>
             </div>

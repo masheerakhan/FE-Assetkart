@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import kycService from '../services/kycService';
 
@@ -11,6 +11,9 @@ const Step3KYC = ({ onNext, onPrevious, initialSubStep = 1, singleStep = false }
   const [gatewayOpen, setGatewayOpen] = useState(false);     // gateway popup is open
   const [autoFinalizing, setAutoFinalizing] = useState(false);
   const [gatewayUrl, setGatewayUrl] = useState(null);
+  // sessionFailed: old attempt ended in failure/mismatch — must start fresh
+  const [sessionFailed, setSessionFailed] = useState(false);
+  const [failureMessage, setFailureMessage] = useState('');
   const popupRef = useRef(null);
   const pollRef = useRef(null);
   const msgHandlerRef = useRef(null); // stores active postMessage listener for cleanup
@@ -62,30 +65,6 @@ const Step3KYC = ({ onNext, onPrevious, initialSubStep = 1, singleStep = false }
 
   // ==================== AADHAAR (Digiboost gateway) ====================
 
-  const runFinalize = async (clientId) => {
-    setAutoFinalizing(true);
-    try {
-      const response = await kycService.finalizeDigiLocker(clientId);
-      if (response.success) {
-        toast.success('Aadhaar verified successfully!');
-        if (singleStep) {
-          onNext(); // Dashboard: Aadhaar only — close panel and refresh
-        } else {
-          setSubStep(2); // Stepper flow: continue to PAN
-        }
-      } else {
-        toast.error(
-          response.message ||
-          'Aadhaar verification failed. Please ensure you completed authorization, then click "Complete Verification".'
-        );
-      }
-    } catch (error) {
-      toast.error(error.message || error.error || 'Aadhaar verification failed.');
-    } finally {
-      setAutoFinalizing(false);
-    }
-  };
-
   const stopPolling = () => {
     if (pollRef.current) {
       clearInterval(pollRef.current);
@@ -100,7 +79,75 @@ const Step3KYC = ({ onNext, onPrevious, initialSubStep = 1, singleStep = false }
     }
   };
 
+  /**
+   * Fully clears the current Aadhaar session state — call on any finalize failure
+   * so the old client_id can never be reused by pressing "Complete Verification" again.
+   */
+  const clearAadhaarSession = () => {
+    stopPolling();
+    stopMsgListener();
+    if (popupRef.current && !popupRef.current.closed) popupRef.current.close();
+    popupRef.current = null;
+    setGatewayOpen(false);
+    setDigilockerClientId(null);
+    setGatewayUrl(null);
+    setAutoFinalizing(false);
+  };
+
+  const runFinalize = async (clientId) => {
+    setAutoFinalizing(true);
+    try {
+      const response = await kycService.finalizeDigiLocker(clientId);
+      if (response.success) {
+        toast.success('Aadhaar verified successfully!');
+        if (singleStep) {
+          onNext();
+        } else {
+          setSubStep(2);
+        }
+        return;
+      }
+
+      // Any non-success result: clear session so old client_id cannot be reused
+      clearAadhaarSession();
+
+      if (response.needs_review) {
+        // Sent to admin review — not an error, but a fresh attempt can still be made
+        setFailureMessage(
+          response.message ||
+          'Your KYC has been sent for admin review. You will be notified once it is confirmed.'
+        );
+        setSessionFailed(true);
+        toast(response.message || 'Sent for admin review.', { icon: 'ℹ️', duration: 8000 });
+      } else {
+        const msg =
+          response.message ||
+          'Aadhaar verification failed. Please ensure you completed authorization in the DigiLocker window.';
+        setFailureMessage(msg);
+        setSessionFailed(true);
+        toast.error(msg, { duration: 8000 });
+      }
+    } catch (error) {
+      clearAadhaarSession();
+      const msg = error.message || error.error || 'Aadhaar verification failed.';
+      setFailureMessage(msg);
+      setSessionFailed(true);
+      toast.error(msg, { duration: 8000 });
+    } finally {
+      setAutoFinalizing(false);
+    }
+  };
+
   const handleDigiLockerInit = async () => {
+    // Always close any stale popup before starting a new attempt
+    if (popupRef.current && !popupRef.current.closed) popupRef.current.close();
+    popupRef.current = null;
+    stopPolling();
+    stopMsgListener();
+    // Clear failure state so UI transitions back to loading
+    setSessionFailed(false);
+    setFailureMessage('');
+
     setLoading(true);
     try {
       const response = await kycService.initDigiLocker();
@@ -110,19 +157,16 @@ const Step3KYC = ({ onNext, onPrevious, initialSubStep = 1, singleStep = false }
       }
 
       const { client_id, redirect_url } = response;
-      // NOTE: `response.token` is returned by the backend for future Surepass SDK
-      // embedding (SurepassDigiboost SDK widget). For our popup-URL approach the
-      // token is already embedded inside redirect_url by Surepass, so we don't
-      // need it separately. This is the officially supported non-SDK flow.
       setDigilockerClientId(client_id);
       setGatewayUrl(redirect_url);
 
-      // Open the Surepass Digiboost gateway as a named popup window.
-      // NOT using 'noopener' so the gateway page can postMessage back to us
-      // and we can detect popup closure.
+      // Use a unique popup name per attempt so the browser never reuses
+      // the previous window/tab context (which may still hold Surepass cookies).
+      const popupName = `digilocker_gateway_${client_id}`;
+
       const popup = window.open(
         redirect_url,
-        'digilocker_gateway',
+        popupName,
         'width=640,height=720,scrollbars=yes,resizable=yes,left=200,top=80'
       );
 
@@ -141,7 +185,6 @@ const Step3KYC = ({ onNext, onPrevious, initialSubStep = 1, singleStep = false }
       toast.success('Complete Aadhaar authorization in the DigiLocker window.');
 
       // Known Surepass / DigiLocker origins that may postMessage back.
-      // Only accept completion events from these domains for security.
       const TRUSTED_ORIGINS = [
         'https://sandbox.surepass.io',
         'https://kyc-api.surepass.io',
@@ -150,7 +193,6 @@ const Step3KYC = ({ onNext, onPrevious, initialSubStep = 1, singleStep = false }
         'https://digilocker.gov.in',
       ];
 
-      // Define cleanup first so poll and listener can reference it safely.
       const cleanup = () => {
         stopPolling();
         stopMsgListener();
@@ -158,14 +200,8 @@ const Step3KYC = ({ onNext, onPrevious, initialSubStep = 1, singleStep = false }
         setGatewayOpen(false);
       };
 
-      // Listen for postMessage completion event from Surepass Digiboost gateway.
-      // Store in msgHandlerRef so the unmount effect can remove it if needed.
       const handleMessage = (event) => {
-        // Reject messages from untrusted origins
         if (!TRUSTED_ORIGINS.includes(event.origin)) return;
-
-        // Surepass gateway sends a message when DigiLocker authorization completes.
-        // Require client_id to match to prevent replay across concurrent sessions.
         const d = event.data || {};
         if (
           (d.type === 'DIGILOCKER_SUCCESS' ||
@@ -180,7 +216,6 @@ const Step3KYC = ({ onNext, onPrevious, initialSubStep = 1, singleStep = false }
       msgHandlerRef.current = handleMessage;
       window.addEventListener('message', handleMessage);
 
-      // Poll for popup closure as a fallback (e.g. user closes popup after completing)
       pollRef.current = setInterval(() => {
         if (popup.closed) {
           cleanup();
@@ -197,7 +232,7 @@ const Step3KYC = ({ onNext, onPrevious, initialSubStep = 1, singleStep = false }
 
   const handleManualFinalize = async () => {
     if (!digilockerClientId) {
-      toast.error('No active DigiLocker session. Please restart.');
+      toast.error('No active DigiLocker session. Please start a fresh attempt.');
       return;
     }
     stopPolling();
@@ -206,14 +241,9 @@ const Step3KYC = ({ onNext, onPrevious, initialSubStep = 1, singleStep = false }
   };
 
   const handleRestart = () => {
-    stopPolling();
-    stopMsgListener();
-    if (popupRef.current && !popupRef.current.closed) popupRef.current.close();
-    popupRef.current = null;
-    setGatewayOpen(false);
-    setDigilockerClientId(null);
-    setGatewayUrl(null);
-    setAutoFinalizing(false);
+    clearAadhaarSession();
+    setSessionFailed(false);
+    setFailureMessage('');
   };
 
   // ==================== PAN ====================
@@ -237,7 +267,7 @@ const Step3KYC = ({ onNext, onPrevious, initialSubStep = 1, singleStep = false }
           });
         }
 
-        onNext(); // KYC complete — Aadhaar + PAN done
+        onNext();
       }
     } catch (error) {
       toast.error(error.message || 'PAN verification failed');
@@ -268,7 +298,37 @@ const Step3KYC = ({ onNext, onPrevious, initialSubStep = 1, singleStep = false }
           <h3>Verify Aadhaar via DigiLocker</h3>
           <p className="form-subtitle">We use Surepass Digiboost to securely fetch your Aadhaar details</p>
 
-          {!gatewayOpen ? (
+          {/* ── Session failed: must start fresh ── */}
+          {sessionFailed && (
+            <>
+              <div className="info-box" style={{ borderColor: '#dc3545', marginBottom: '16px' }}>
+                <p className="info-item" style={{ color: '#dc3545' }}>
+                  {renderIcon('warning')} This Aadhaar attempt cannot be reused. Please start a fresh DigiLocker verification.
+                </p>
+                {failureMessage && (
+                  <p className="info-item" style={{ color: '#6b7280', fontSize: '13px', marginTop: '8px' }}>
+                    {failureMessage}
+                  </p>
+                )}
+              </div>
+              <div className="form-actions">
+                <button type="button" className="btn-secondary" onClick={onPrevious} disabled={loading}>
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={handleDigiLockerInit}
+                  disabled={loading}
+                >
+                  {loading ? 'Starting...' : 'Start Fresh Aadhaar Attempt'}
+                </button>
+              </div>
+            </>
+          )}
+
+          {/* ── No session yet: initial state ── */}
+          {!gatewayOpen && !sessionFailed && (
             <>
               <div className="info-box">
                 <p className="info-item">
@@ -295,7 +355,10 @@ const Step3KYC = ({ onNext, onPrevious, initialSubStep = 1, singleStep = false }
                 </button>
               </div>
             </>
-          ) : (
+          )}
+
+          {/* ── Gateway open: waiting for authorization ── */}
+          {gatewayOpen && !sessionFailed && (
             <>
               <div className="info-box" style={{ marginBottom: '16px' }}>
                 {autoFinalizing ? (

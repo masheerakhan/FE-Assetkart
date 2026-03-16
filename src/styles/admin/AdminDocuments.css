@@ -421,6 +421,11 @@
   background: #fee2e2;
 }
 
+/* ── List Wrapper ── */
+.admin-doc-list-wrapper {
+  /* just a container, no special styling needed */
+}
+
 /* ── States ── */
 .admin-doc-loading {
   text-align: center;
@@ -443,15 +448,313 @@
   margin: 0;
 }
 
+/* Signed tab accent */
+.admin-doc-tab.signed-tab.active {
+  color: #059669;
+  border-bottom-color: #059669;
+}
+.admin-doc-tab.signed-tab.active .tab-badge {
+  background: #d1fae5;
+  color: #059669;
+}
+
 /* eSign tab helper text */
 .esign-tab-hint {
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   color: #6b7280;
   background: #f0f9ff;
   border: 1px solid #bae6fd;
   border-radius: 8px;
   padding: 10px 14px;
   margin-bottom: 16px;
+  line-height: 1.5;
+}
+
+/* ── eSign Filters row ── */
+.esign-list-filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.esign-search-wrap {
+  flex: 1;
+  min-width: 200px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  color: #9ca3af;
+  transition: border-color 0.15s;
+}
+
+.esign-search-wrap:focus-within {
+  border-color: #2563eb;
+  color: #2563eb;
+}
+
+.esign-search-wrap input {
+  flex: 1;
+  border: none;
+  outline: none;
+  font-size: 0.875rem;
+  background: transparent;
+  color: #111827;
+}
+
+.esign-search-wrap input::placeholder {
+  color: #9ca3af;
+}
+
+.esign-status-filter {
+  padding: 7px 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  background: #fff;
+  color: #374151;
+  outline: none;
+  cursor: pointer;
+  min-width: 140px;
+}
+
+/* Refresh list button */
+.btn-refresh-list {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #374151;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+
+.btn-refresh-list:hover:not(:disabled) {
+  background: #eff6ff;
+  border-color: #2563eb;
+  color: #2563eb;
+}
+
+.btn-refresh-list:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── eSign Summary chips ── */
+.esign-summary-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.esign-chip {
+  padding: 3px 12px;
+  border: 1px solid;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* ── eSign Table ── */
+.esign-request-table-wrap {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.esign-request-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.esign-request-table thead tr {
+  background: #f9fafb;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.esign-request-table th {
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #6b7280;
+  white-space: nowrap;
+}
+
+.esign-request-table tbody tr {
+  border-bottom: 1px solid #f3f4f6;
+  transition: background 0.1s;
+}
+
+.esign-request-table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.esign-request-table tbody tr:hover {
+  background: #fafafa;
+}
+
+.esign-request-table td {
+  padding: 12px 14px;
+  vertical-align: middle;
+}
+
+.esign-td-doc {
+  font-weight: 600;
+  color: #111827;
+  max-width: 180px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.esign-td-signer {
+  color: #374151;
+  font-weight: 500;
+}
+
+.esign-td-date {
+  color: #6b7280;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+/* Status pill */
+.esign-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--pill-color, #6b7280);
+  background: color-mix(in srgb, var(--pill-color, #6b7280) 10%, white);
+  border: 1px solid color-mix(in srgb, var(--pill-color, #6b7280) 25%, white);
+  white-space: nowrap;
+}
+
+.esign-identity-pill {
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+/* Row-level refresh button */
+.btn-refresh-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #374151;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+
+.btn-refresh-row:hover:not(:disabled) {
+  background: #eff6ff;
+  border-color: #2563eb;
+  color: #2563eb;
+}
+
+.btn-refresh-row:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.spin-icon {
+  display: inline-block;
+  animation: spin-anim 0.6s linear infinite;
+}
+
+@keyframes spin-anim {
+  to { transform: rotate(360deg); }
+}
+
+/* eSign table action cell */
+.esign-table-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+/* ── Signed Documents Tab ── */
+.signed-row td {
+  background: transparent;
+}
+
+.signed-date {
+  color: #059669 !important;
+  font-weight: 500;
+}
+
+.btn-approve-esign {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  background: #fffbeb;
+  color: #d97706;
+  border: 1px solid #fcd34d;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+
+.btn-approve-esign:hover:not(:disabled) {
+  background: #d97706;
+  color: #fff;
+  border-color: #d97706;
+}
+
+.btn-approve-esign:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-download-signed {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  background: #ecfdf5;
+  color: #059669;
+  border: 1px solid #a7f3d0;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+
+.btn-download-signed:hover {
+  background: #059669;
+  color: #fff;
+  border-color: #059669;
 }
 
 /* Send for eSign — clear text button */
@@ -468,27 +771,6 @@
   color: #9ca3af;
   font-style: italic;
   cursor: default;
-}
-
-/* eSign table action cell */
-.esign-table-actions {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  flex-wrap: nowrap;
-}
-
-/* Download link styled like btn-doc-view */
-.esign-download-link {
-  text-decoration: none;
-  font-size: 0.8rem;
-  color: #10b981;
-  border-color: #10b981;
-}
-
-.esign-download-link:hover {
-  background: #10b981;
-  color: white;
 }
 
 @media (max-width: 640px) {

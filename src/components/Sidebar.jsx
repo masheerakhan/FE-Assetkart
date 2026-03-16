@@ -253,7 +253,7 @@ import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import '../styles/Sidebar.css';
 
-const Sidebar = () => {
+const Sidebar = ({ collapsed = false, onToggle }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const [expandedMenu, setExpandedMenu] = useState(null);
@@ -459,30 +459,24 @@ const Sidebar = () => {
   };
 
   return (
-    <aside className="sidebar">
-      <div className="sidebar-header">
-        <div className="logo-text">
-          <span className="logo-asset">ASSET</span>
-          <span className="logo-kart">KART</span>
-        </div>
-        <div className="logo-tagline">VALUE & VOLUME</div>
-      </div>
+    <aside className={`sidebar ${collapsed ? 'collapsed' : ''}`}>
 
       <nav className="sidebar-nav">
         {menuItems.map((item) => (
           <div key={item.id} className="menu-item-wrapper">
             <button
               className={`sidebar-menu-item ${
-                location.pathname === item.path ? 'active' : ''
+                location.pathname === item.path && !item.receiptsTab ? 'active' : ''
               } ${item.badge === 'Coming Soon' ? 'disabled' : ''}`}
               onClick={() => handleMenuClick(item)}
+              title={collapsed ? item.label : undefined}
             >
               <span className="menu-icon">{renderIcon(item.icon)}</span>
-              <span className="menu-label">{item.label}</span>
-              {item.badge && (
+              {!collapsed && <span className="menu-label">{item.label}</span>}
+              {!collapsed && item.badge && (
                 <span className={`menu-badge ${item.badgeColor}`}>{item.badge}</span>
               )}
-              {item.expandable && (
+              {!collapsed && item.expandable && (
                 <span className={`expand-arrow ${expandedMenu === item.id ? 'open' : ''}`}>
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
                     <path d="M6 9L12 15L18 9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
@@ -490,8 +484,8 @@ const Sidebar = () => {
                 </span>
               )}
             </button>
-            
-            {item.expandable && expandedMenu === item.id && item.submenu && item.submenu.length > 0 && (
+
+            {!collapsed && item.expandable && expandedMenu === item.id && item.submenu && item.submenu.length > 0 && (
               <div className="submenu">
                 {item.submenu.map((subItem) => (
                   <button
@@ -509,9 +503,23 @@ const Sidebar = () => {
       </nav>
 
       <div className="sidebar-footer">
-        <button className="logout-btn" onClick={handleLogout}>
+        <button
+          className="sidebar-toggle-btn"
+          onClick={onToggle}
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+            {collapsed ? (
+              <path d="M9 18L15 12L9 6" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+            ) : (
+              <path d="M15 18L9 12L15 6" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+            )}
+          </svg>
+          {!collapsed && <span>Collapse</span>}
+        </button>
+        <button className="logout-btn" onClick={handleLogout} title={collapsed ? 'Logout' : undefined}>
           <span className="logout-icon">{renderIcon('logout')}</span>
-          <span>Logout</span>
+          {!collapsed && <span>Logout</span>}
         </button>
       </div>
     </aside>

@@ -1,14 +1,11 @@
 .wishlist-page {
-  display: flex;
   background: #f8f9fa;
   min-height: 100vh;
 }
 
 .wishlist-main {
-  flex: 1;
-  margin-left: 280px;
   padding: 2rem;
-  padding-top: 100px;
+  padding-top: 80px;
 }
 
 .wishlist-header {
@@ -182,7 +179,6 @@
 @media (max-width: 1200px) {
   .wishlist-main {
     margin-left: 0;
-    padding-top: 80px;
   }
 
   .wishlist-grid {
@@ -193,7 +189,6 @@
 @media (max-width: 768px) {
   .wishlist-main {
     padding: 1rem;
-    padding-top: 70px;
   }
 
   .wishlist-header {

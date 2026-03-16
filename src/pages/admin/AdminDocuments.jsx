@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import toast from 'react-hot-toast';
 import adminService from '../../services/adminService';
 import '../../styles/admin/AdminDocuments.css';
@@ -8,6 +8,7 @@ const TABS = [
   { id: 'INDIVIDUAL', label: 'Individual Documents' },
   { id: 'PROPERTY', label: 'Property Documents' },
   { id: 'ESIGN', label: 'eSign Requests' },
+  { id: 'SIGNED', label: 'Signed Documents' },
 ];
 
 const ESIGN_STATUS_LABELS = {
@@ -16,6 +17,15 @@ const ESIGN_STATUS_LABELS = {
   signed: { label: 'Signed', color: '#10b981' },
   failed: { label: 'Failed', color: '#ef4444' },
   expired: { label: 'Expired', color: '#6b7280' },
+  needs_review: { label: 'Needs Review', color: '#f97316' },
+  identity_mismatch: { label: 'Identity Mismatch', color: '#dc2626' },
+};
+
+const IDENTITY_CHECK_LABELS = {
+  not_checked: { label: '—', color: '#9ca3af' },
+  verified: { label: 'Verified', color: '#10b981' },
+  unverified: { label: 'Unverified', color: '#f59e0b' },
+  mismatch: { label: 'Mismatch', color: '#dc2626' },
 };
 
 const AdminDocuments = () => {
@@ -37,6 +47,7 @@ const AdminDocuments = () => {
   const [esignModalSearch, setEsignModalSearch] = useState('');
   const [selectedEsignUsers, setSelectedEsignUsers] = useState([]); // multi-select
   const [refreshingId, setRefreshingId] = useState(null);
+  const [approvingId, setApprovingId] = useState(null);
   // eSign list filters
   const [esignFilterStatus, setEsignFilterStatus] = useState('');
   const [esignFilterSearch, setEsignFilterSearch] = useState('');
@@ -49,8 +60,34 @@ const AdminDocuments = () => {
     property_id: '',   // for PROPERTY
   });
 
+  const [counts, setCounts] = useState({ COMMON: null, INDIVIDUAL: null, PROPERTY: null, ESIGN: null, SIGNED: null });
+
+  const isESignTab = activeTab === 'ESIGN' || activeTab === 'SIGNED';
+
+  // Fetch all tab counts on mount
   useEffect(() => {
-    if (activeTab !== 'ESIGN') fetchDocuments();
+    const fetchAllCounts = async () => {
+      try {
+        const [common, individual, property, esign] = await Promise.allSettled([
+          adminService.getStorageDocuments('COMMON'),
+          adminService.getStorageDocuments('INDIVIDUAL'),
+          adminService.getStorageDocuments('PROPERTY'),
+          adminService.listESignRequests(),
+        ]);
+        setCounts({
+          COMMON: common.status === 'fulfilled' && common.value.success ? common.value.data.length : 0,
+          INDIVIDUAL: individual.status === 'fulfilled' && individual.value.success ? individual.value.data.length : 0,
+          PROPERTY: property.status === 'fulfilled' && property.value.success ? property.value.data.length : 0,
+          ESIGN: esign.status === 'fulfilled' && esign.value.success ? esign.value.data.filter(r => r.status !== 'signed').length : 0,
+          SIGNED: esign.status === 'fulfilled' && esign.value.success ? esign.value.data.filter(r => r.status === 'signed').length : 0,
+        });
+      } catch { /* silent */ }
+    };
+    fetchAllCounts();
+  }, []);
+
+  useEffect(() => {
+    if (!isESignTab) fetchDocuments();
     else fetchESignRequests();
   }, [activeTab]);
 
@@ -63,7 +100,10 @@ const AdminDocuments = () => {
     setLoading(true);
     try {
       const res = await adminService.getStorageDocuments(activeTab);
-      if (res.success) setDocuments(res.data);
+      if (res.success) {
+        setDocuments(res.data);
+        setCounts(prev => ({ ...prev, [activeTab]: res.data.length }));
+      }
     } catch {
       toast.error('Failed to load documents');
     } finally {
@@ -89,7 +129,14 @@ const AdminDocuments = () => {
     setEsignLoading(true);
     try {
       const res = await adminService.listESignRequests();
-      if (res.success) setEsignRequests(res.data);
+      if (res.success) {
+        setEsignRequests(res.data);
+        setCounts(prev => ({
+          ...prev,
+          ESIGN: res.data.filter(r => r.status !== 'signed').length,
+          SIGNED: res.data.filter(r => r.status === 'signed').length,
+        }));
+      }
     } catch { toast.error('Failed to load eSign requests'); }
     finally { setEsignLoading(false); }
   };
@@ -138,6 +185,20 @@ const AdminDocuments = () => {
       toast.error(err?.message || 'Refresh failed');
     } finally {
       setRefreshingId(null);
+    }
+  };
+
+  const handleApproveESign = async (requestId) => {
+    if (!window.confirm('Manually approve this eSign request and mark it as signed? The signed document will be shared with the investor.')) return;
+    setApprovingId(requestId);
+    try {
+      const res = await adminService.approveESignRequest(requestId);
+      toast.success(res.message || 'Approved and marked as signed');
+      fetchESignRequests();
+    } catch (err) {
+      toast.error(err?.message || 'Approval failed');
+    } finally {
+      setApprovingId(null);
     }
   };
 
@@ -228,7 +289,7 @@ const AdminDocuments = () => {
           <h1 className="admin-documents-title">Document Storage</h1>
           <p className="admin-documents-subtitle">Manage and share documents with users</p>
         </div>
-        {activeTab !== 'ESIGN' && (
+        {!isESignTab && (
           <button className="btn-add-doc" onClick={() => setShowUploadForm(v => !v)}>
             {showUploadForm ? 'Cancel' : '+ Upload Documents'}
           </button>
@@ -237,16 +298,19 @@ const AdminDocuments = () => {
 
       {/* Tabs */}
       <div className="admin-doc-tabs">
-        {TABS.map(tab => (
-          <button
-            key={tab.id}
-            className={`admin-doc-tab${activeTab === tab.id ? ' active' : ''}`}
-            onClick={() => { setActiveTab(tab.id); setShowUploadForm(false); resetForm(); }}
-          >
-            {tab.label}
-            <span className="tab-badge">{tab.id === activeTab ? documents.length : ''}</span>
-          </button>
-        ))}
+        {TABS.map(tab => {
+          const count = counts[tab.id];
+          return (
+            <button
+              key={tab.id}
+              className={`admin-doc-tab${activeTab === tab.id ? ' active' : ''}${tab.id === 'SIGNED' ? ' signed-tab' : ''}`}
+              onClick={() => { setActiveTab(tab.id); setShowUploadForm(false); resetForm(); }}
+            >
+              {tab.label}
+              {count !== null && <span className="tab-badge">{count}</span>}
+            </button>
+          );
+        })}
       </div>
 
       {/* Upload Form */}
@@ -328,37 +392,45 @@ const AdminDocuments = () => {
         </div>
       )}
 
-      {/* eSign Requests Tab */}
+      {/* eSign Requests Tab — only shows non-signed */}
       {activeTab === 'ESIGN' && (
         <div className="admin-doc-list-wrapper">
           <p className="esign-tab-hint">
             To create an eSign request, go to <strong>Individual Documents</strong> and click <strong>Send for eSign</strong>.
+            Completed signatures move to the <strong>Signed Documents</strong> tab.
           </p>
-          {/* Filters */}
           <div className="esign-list-filters">
-            <input
-              type="text"
-              className="user-search-input"
-              placeholder="Search document or signer..."
-              value={esignFilterSearch}
-              onChange={e => setEsignFilterSearch(e.target.value)}
-            />
+            <div className="esign-search-wrap">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+              <input
+                type="text"
+                placeholder="Search document or signer..."
+                value={esignFilterSearch}
+                onChange={e => setEsignFilterSearch(e.target.value)}
+              />
+            </div>
             <select
               className="esign-status-filter"
               value={esignFilterStatus}
               onChange={e => setEsignFilterStatus(e.target.value)}
             >
               <option value="">All statuses</option>
-              {Object.entries(ESIGN_STATUS_LABELS).map(([key, { label }]) => (
+              {Object.entries(ESIGN_STATUS_LABELS).filter(([k]) => k !== 'signed').map(([key, { label }]) => (
                 <option key={key} value={key}>{label}</option>
               ))}
             </select>
-            <button className="btn-doc-view" onClick={fetchESignRequests} title="Refresh list">↻ Refresh</button>
+            <button className="btn-refresh-list" onClick={fetchESignRequests} disabled={esignLoading}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ transition: 'transform 0.4s', transform: esignLoading ? 'rotate(360deg)' : 'none' }}>
+                <path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/>
+              </svg>
+              Refresh
+            </button>
           </div>
+
           {/* Summary chips */}
-          {esignRequests.length > 0 && (
+          {esignRequests.filter(r => r.status !== 'signed').length > 0 && (
             <div className="esign-summary-chips">
-              {Object.entries(ESIGN_STATUS_LABELS).map(([key, { label, color }]) => {
+              {Object.entries(ESIGN_STATUS_LABELS).filter(([k]) => k !== 'signed').map(([key, { label, color }]) => {
                 const count = esignRequests.filter(r => r.status === key).length;
                 if (count === 0) return null;
                 return (
@@ -369,10 +441,14 @@ const AdminDocuments = () => {
               })}
             </div>
           )}
+
           {esignLoading ? (
             <div className="admin-doc-loading">Loading eSign requests...</div>
-          ) : esignRequests.length === 0 ? (
-            <div className="admin-doc-empty"><p>No eSign requests yet</p></div>
+          ) : esignRequests.filter(r => r.status !== 'signed').length === 0 ? (
+            <div className="admin-doc-empty">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#d1d5db" strokeWidth="1.5"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10z"/><path d="M8 12l3 3 5-5"/></svg>
+              <p>No pending eSign requests</p>
+            </div>
           ) : (
             <div className="esign-request-table-wrap">
               <table className="esign-request-table">
@@ -382,13 +458,14 @@ const AdminDocuments = () => {
                     <th>Signer</th>
                     <th>Requested</th>
                     <th>Status</th>
-                    <th>Signed</th>
-                    <th></th>
+                    <th>Identity</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {esignRequests
                     .filter(req => {
+                      if (req.status === 'signed') return false;
                       if (esignFilterStatus && req.status !== esignFilterStatus) return false;
                       if (esignFilterSearch) {
                         const q = esignFilterSearch.toLowerCase();
@@ -401,38 +478,64 @@ const AdminDocuments = () => {
                     })
                     .map(req => {
                       const badge = ESIGN_STATUS_LABELS[req.status] || { label: req.status, color: '#6b7280' };
+                      const ic = IDENTITY_CHECK_LABELS[req.identity_check_status] || IDENTITY_CHECK_LABELS.not_checked;
                       return (
                         <tr key={req.id}>
                           <td className="esign-td-doc">{req.document_title}</td>
-                          <td>{req.target_user_name}</td>
-                          <td>{formatDate(req.created_at)}</td>
+                          <td className="esign-td-signer">{req.target_user_name}</td>
+                          <td className="esign-td-date">{formatDate(req.created_at)}</td>
                           <td>
-                            <span className="esign-status-badge" style={{ color: badge.color, borderColor: badge.color }}>
+                            <span className="esign-status-pill" style={{ '--pill-color': badge.color }}>
                               {badge.label}
                             </span>
                           </td>
-                          <td>{req.completed_at ? formatDate(req.completed_at) : '—'}</td>
+                          <td>
+                            <span
+                              className="esign-identity-pill"
+                              style={{ color: ic.color }}
+                              title={req.identity_mismatch_reason || ic.label}
+                            >
+                              {ic.label}
+                              {req.signer_name_returned && req.identity_check_status !== 'not_checked'
+                                ? ` · ${req.signer_name_returned}` : ''}
+                            </span>
+                          </td>
                           <td className="esign-table-actions">
-                            {req.status !== 'signed' && (
-                              <button
-                                className="btn-doc-view"
-                                title="Refresh Status"
-                                onClick={() => handleRefreshESign(req.id)}
-                                disabled={refreshingId === req.id}
-                              >
-                                {refreshingId === req.id ? '…' : '↻ Refresh'}
-                              </button>
-                            )}
-                            {req.status === 'signed' && req.signed_file_url && (
+                            <button
+                              className="btn-refresh-row"
+                              title="Check signing status"
+                              onClick={() => handleRefreshESign(req.id)}
+                              disabled={refreshingId === req.id}
+                            >
+                              {refreshingId === req.id
+                                ? <span className="spin-icon">↻</span>
+                                : <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+                              }
+                              {refreshingId === req.id ? 'Checking…' : 'Check Status'}
+                            </button>
+                            {['needs_review', 'identity_mismatch'].includes(req.status) && req.signed_file_url && (
                               <a
                                 href={req.signed_file_url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="btn-doc-view esign-download-link"
-                                title="Download signed document"
+                                className="btn-download-signed"
+                                title="View signed PDF"
                               >
-                                ↓ Signed PDF
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                                </svg>
+                                View PDF
                               </a>
+                            )}
+                            {['needs_review', 'identity_mismatch'].includes(req.status) && (
+                              <button
+                                className="btn-approve-esign"
+                                title="Manually approve and mark as signed"
+                                onClick={() => handleApproveESign(req.id)}
+                                disabled={approvingId === req.id}
+                              >
+                                {approvingId === req.id ? 'Approving…' : '✓ Approve'}
+                              </button>
                             )}
                           </td>
                         </tr>
@@ -445,8 +548,107 @@ const AdminDocuments = () => {
         </div>
       )}
 
+      {/* Signed Documents Tab */}
+      {activeTab === 'SIGNED' && (
+        <div className="admin-doc-list-wrapper">
+          <div className="esign-list-filters">
+            <div className="esign-search-wrap">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+              <input
+                type="text"
+                placeholder="Search document or signer..."
+                value={esignFilterSearch}
+                onChange={e => setEsignFilterSearch(e.target.value)}
+              />
+            </div>
+            <button className="btn-refresh-list" onClick={fetchESignRequests} disabled={esignLoading}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/>
+              </svg>
+              Refresh
+            </button>
+          </div>
+
+          {esignLoading ? (
+            <div className="admin-doc-loading">Loading...</div>
+          ) : esignRequests.filter(r => r.status === 'signed').length === 0 ? (
+            <div className="admin-doc-empty">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#d1d5db" strokeWidth="1.5">
+                <path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10z"/>
+                <path d="M8 12l3 3 5-5"/>
+              </svg>
+              <p>No signed documents yet</p>
+            </div>
+          ) : (
+            <div className="esign-request-table-wrap">
+              <table className="esign-request-table">
+                <thead>
+                  <tr>
+                    <th>Document</th>
+                    <th>Signed By</th>
+                    <th>Requested</th>
+                    <th>Signed On</th>
+                    <th>Identity</th>
+                    <th>Download</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {esignRequests
+                    .filter(req => {
+                      if (req.status !== 'signed') return false;
+                      if (esignFilterSearch) {
+                        const q = esignFilterSearch.toLowerCase();
+                        return (
+                          req.document_title?.toLowerCase().includes(q) ||
+                          req.target_user_name?.toLowerCase().includes(q)
+                        );
+                      }
+                      return true;
+                    })
+                    .map(req => {
+                      const ic = IDENTITY_CHECK_LABELS[req.identity_check_status] || IDENTITY_CHECK_LABELS.not_checked;
+                      return (
+                        <tr key={req.id} className="signed-row">
+                          <td className="esign-td-doc">{req.document_title}</td>
+                          <td className="esign-td-signer">{req.target_user_name}</td>
+                          <td className="esign-td-date">{formatDate(req.created_at)}</td>
+                          <td className="esign-td-date signed-date">
+                            {req.completed_at ? formatDate(req.completed_at) : '—'}
+                          </td>
+                          <td>
+                            <span style={{ color: ic.color, fontSize: '0.8rem', fontWeight: 500 }} title={req.identity_mismatch_reason}>
+                              {ic.label}
+                              {req.signer_name_returned && req.identity_check_status !== 'not_checked'
+                                ? ` · ${req.signer_name_returned}` : ''}
+                            </span>
+                          </td>
+                          <td>
+                            {req.signed_file_url ? (
+                              <a
+                                href={req.signed_file_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="btn-download-signed"
+                              >
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                  <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+                                </svg>
+                                Download PDF
+                              </a>
+                            ) : '—'}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Documents List */}
-      {activeTab !== 'ESIGN' && <div className="admin-doc-list-wrapper">
+      {!isESignTab && <div className="admin-doc-list-wrapper">
         {loading ? (
           <div className="admin-doc-loading">Loading documents...</div>
         ) : documents.length === 0 ? (

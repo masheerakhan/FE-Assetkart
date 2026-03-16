@@ -7,10 +7,13 @@ import StatusBadge from '../../components/admin/StatusBadge';
 import ActionModal from '../../components/admin/ActionModal';
 import '../../styles/admin/AdminUsers.css';
 
+const PAGE_SIZE = 15;
+
 const AdminUsers = () => {
   const navigate = useNavigate();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
   const [filters, setFilters] = useState({
     search: '',
     is_verified: '',
@@ -56,7 +59,11 @@ const fetchUsers = async () => {
 
   const handleFilterChange = (key, value) => {
     setFilters(prev => ({ ...prev, [key]: value }));
+    setCurrentPage(1);
   };
+
+  const totalPages = Math.ceil(users.length / PAGE_SIZE);
+  const paginatedUsers = users.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   const openActionModal = (userId, action) => {
     const modalConfig = {
@@ -320,12 +327,61 @@ const fetchUsers = async () => {
       {/* Data Table */}
       <DataTable
         columns={columns}
-        data={users}
+        data={paginatedUsers}
         loading={loading}
         onRowClick={(user) => navigate(`/panel/users/${user.id}`)}
         actions={renderActions}
         emptyMessage="No users found"
       />
+
+      {/* Pagination */}
+      {!loading && totalPages > 1 && (
+        <div className="pagination-bar">
+          <span className="pagination-info">
+            Showing {((currentPage - 1) * PAGE_SIZE) + 1}–{Math.min(currentPage * PAGE_SIZE, users.length)} of {users.length} users
+          </span>
+          <div className="pagination-controls">
+            <button
+              className="pagination-btn"
+              onClick={() => setCurrentPage(1)}
+              disabled={currentPage === 1}
+            >«</button>
+            <button
+              className="pagination-btn"
+              onClick={() => setCurrentPage(p => p - 1)}
+              disabled={currentPage === 1}
+            >‹</button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1)
+              .filter(p => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 2)
+              .reduce((acc, p, idx, arr) => {
+                if (idx > 0 && p - arr[idx - 1] > 1) acc.push('...');
+                acc.push(p);
+                return acc;
+              }, [])
+              .map((p, i) =>
+                p === '...' ? (
+                  <span key={`ellipsis-${i}`} className="pagination-ellipsis">…</span>
+                ) : (
+                  <button
+                    key={p}
+                    className={`pagination-btn ${currentPage === p ? 'active' : ''}`}
+                    onClick={() => setCurrentPage(p)}
+                  >{p}</button>
+                )
+              )}
+            <button
+              className="pagination-btn"
+              onClick={() => setCurrentPage(p => p + 1)}
+              disabled={currentPage === totalPages}
+            >›</button>
+            <button
+              className="pagination-btn"
+              onClick={() => setCurrentPage(totalPages)}
+              disabled={currentPage === totalPages}
+            >»</button>
+          </div>
+        </div>
+      )}
 
       {/* Action Modal */}
       <ActionModal

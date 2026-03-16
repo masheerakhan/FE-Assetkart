@@ -1,39 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
-import adminService from '../../services/adminService';
 import '../../styles/admin/AdminSidebar.css';
 
-const AdminSidebar = ({ collapsed, onToggle, currentPath }) => {
-  const [cpApplicationCount, setCpApplicationCount] = useState(0);
-  const [investmentCount, setInvestmentCount] = useState(0);
-
-  // Fetch pending CP applications count
-  useEffect(() => {
-    const fetchCpCount = async () => {
-      const result = await adminService.getCPApplicationsPendingCount();
-      if (result.success) {
-        setCpApplicationCount(result.count);
-      }
-    };
-    fetchCpCount();
-    
-    const interval = setInterval(fetchCpCount, 30000);
-    return () => clearInterval(interval);
-  }, []);
-
-  // Fetch pending investments count
-  useEffect(() => {
-    const fetchInvestmentCount = async () => {
-      const result = await adminService.getInvestmentsPendingCount();
-      if (result.success) {
-        setInvestmentCount(result.count);
-      }
-    };
-    fetchInvestmentCount();
-    
-    const interval = setInterval(fetchInvestmentCount, 30000);
-    return () => clearInterval(interval);
-  }, []);
+const AdminSidebar = ({ collapsed, onToggle, currentPath, notificationCounts }) => {
+  const cpApplicationCount = notificationCounts?.cpApplications || 0;
+  const investmentCount = notificationCounts?.investments || 0;
 
   const menuItems = [
     {

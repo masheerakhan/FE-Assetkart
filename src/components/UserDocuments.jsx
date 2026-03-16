@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import documentService from '../services/documentService';
@@ -32,6 +32,12 @@ const UserDocuments = () => {
   const [esignLoading, setEsignLoading] = useState(false);
   const [refreshingId, setRefreshingId] = useState(null);
   const [downloadingId, setDownloadingId] = useState(null);
+
+  // Fetch both on mount so all tab counts show immediately
+  useEffect(() => {
+    fetchDocuments();
+    fetchESignRequests();
+  }, []);
 
   useEffect(() => {
     if (activeTab !== 'ESIGN') {

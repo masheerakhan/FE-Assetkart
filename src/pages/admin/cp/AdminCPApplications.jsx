@@ -122,21 +122,41 @@ const AdminCPApplications = () => {
 
         {/* Stats */}
         <div className="applications-stats">
-          <div className="stat-card-admin pending">
-            <div className="stat-value-admin">{pendingCount}</div>
-            <div className="stat-label-admin">Pending Review</div>
+          <div className="stat-card-admin" style={{'--stat-color':'#f59e0b','--stat-bg':'rgba(245,158,11,0.1)'}}>
+            <div className="cp-stat-icon-wrap">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2"/><path d="M12 7V12L15 15" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
+            </div>
+            <div className="cp-stat-body">
+              <div className="stat-value-admin">{pendingCount}</div>
+              <div className="stat-label-admin">Pending Review</div>
+            </div>
           </div>
-          <div className="stat-card-admin progress">
-            <div className="stat-value-admin">{inProgressCount}</div>
-            <div className="stat-label-admin">In Progress</div>
+          <div className="stat-card-admin" style={{'--stat-color':'#6366f1','--stat-bg':'rgba(99,102,241,0.1)'}}>
+            <div className="cp-stat-icon-wrap">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/><path d="M2 17L12 22L22 17" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/><path d="M2 12L12 17L22 12" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/></svg>
+            </div>
+            <div className="cp-stat-body">
+              <div className="stat-value-admin">{inProgressCount}</div>
+              <div className="stat-label-admin">In Progress</div>
+            </div>
           </div>
-          <div className="stat-card-admin completed">
-            <div className="stat-value-admin">{completedCount}</div>
-            <div className="stat-label-admin">Approved</div>
+          <div className="stat-card-admin" style={{'--stat-color':'#10b981','--stat-bg':'rgba(16,185,129,0.1)'}}>
+            <div className="cp-stat-icon-wrap">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17L4 12" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            </div>
+            <div className="cp-stat-body">
+              <div className="stat-value-admin">{completedCount}</div>
+              <div className="stat-label-admin">Approved</div>
+            </div>
           </div>
-          <div className="stat-card-admin rejected">
-            <div className="stat-value-admin">{rejectedCount}</div>
-            <div className="stat-label-admin">Rejected</div>
+          <div className="stat-card-admin" style={{'--stat-color':'#ef4444','--stat-bg':'rgba(239,68,68,0.1)'}}>
+            <div className="cp-stat-icon-wrap">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6L18 18" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/></svg>
+            </div>
+            <div className="cp-stat-body">
+              <div className="stat-value-admin">{rejectedCount}</div>
+              <div className="stat-label-admin">Rejected</div>
+            </div>
           </div>
         </div>
 

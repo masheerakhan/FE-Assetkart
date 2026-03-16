@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
 import investmentService from '../services/investmentService';
-import Sidebar from '../components/Sidebar';
 import PortfolioStats from '../components/PortfolioStats';
 import PropertyCard from '../components/PropertyCard';
 import {
@@ -192,8 +191,6 @@ const payoutHistoryData = Array.isArray(analyticsData?.payout_history)
 
   return (
     <div className="portfolio-page">
-      <Sidebar />
-
       <main className="portfolio-main">
         <div className="portfolio-header">
           <h1>Hi, <span className="user-name-highlight">{user?.username || 'User'}</span></h1>

@@ -161,11 +161,21 @@ const fetchKYC = async () => {
       key: 'aadhaar_verified',
       label: 'Aadhaar',
       sortable: true,
-      render: (value) => (
-        <span className="status-text">
-          {value ? 'Verified' : 'Pending'}
-        </span>
-      )
+      render: (value, row) => {
+        const nameStatus = row.name_validation_status;
+        const score = row.name_match_score;
+        if (value && nameStatus === 'passed') {
+          return (
+            <span style={{color:'#059669', fontWeight:600}}>
+              ✓ Verified {score !== null && score !== undefined ? <small style={{color:'#6b7280', fontWeight:400}}>({score}%)</small> : ''}
+            </span>
+          );
+        }
+        if (nameStatus === 'failed') {
+          return <span style={{color:'#dc2626', fontWeight:600}}>⚠ Mismatch {score !== null && score !== undefined ? <small>({score}%)</small> : ''}</span>;
+        }
+        return <span style={{color:'#9ca3af'}}>{value ? 'Verified' : 'Pending'}</span>;
+      }
     },
     {
       key: 'pan_verified',
@@ -320,8 +330,18 @@ const fetchKYC = async () => {
       {activeTab === 'pending' && (
         <div className="kyc-stats">
           <div className="stat-card-kyc">
-            <span className="stat-label-kyc">Pending Review</span>
-            <span className="stat-value-kyc">{kycList.length}</span>
+            <div className="kyc-stat-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" strokeWidth="2"/>
+                <circle cx="9" cy="11" r="2" stroke="currentColor" strokeWidth="2"/>
+                <path d="M6 16C6 14.5 7.5 13 9 13C10.5 13 12 14.5 12 16" stroke="currentColor" strokeWidth="2"/>
+                <path d="M15 10H18M15 13H18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+              </svg>
+            </div>
+            <div className="kyc-stat-body">
+              <span className="stat-label-kyc">Pending Review</span>
+              <span className="stat-value-kyc">{kycList.length}</span>
+            </div>
           </div>
         </div>
       )}

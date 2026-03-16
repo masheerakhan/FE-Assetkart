@@ -345,7 +345,7 @@ const AdminProperties = () => {
 
       {/* Stats */}
       <div className="property-stats">
-        <div className="stat-card-property">
+        <div className="stat-card-property" style={{'--stat-color':'#6366f1','--stat-bg':'rgba(99,102,241,0.1)'}}>
           <span className="stat-icon-property">
             {renderIcon('properties')}
           </span>
@@ -354,8 +354,8 @@ const AdminProperties = () => {
             <span className="stat-value-property">{properties.length}</span>
           </div>
         </div>
-        <div className="stat-card-property">
-          <span className="stat-icon-property stat-icon-success">
+        <div className="stat-card-property" style={{'--stat-color':'#10b981','--stat-bg':'rgba(16,185,129,0.1)'}}>
+          <span className="stat-icon-property">
             {renderIcon('check')}
           </span>
           <div className="stat-content-property">
@@ -365,8 +365,8 @@ const AdminProperties = () => {
             </span>
           </div>
         </div>
-        <div className="stat-card-property">
-          <span className="stat-icon-property stat-icon-warning">
+        <div className="stat-card-property" style={{'--stat-color':'#f59e0b','--stat-bg':'rgba(245,158,11,0.1)'}}>
+          <span className="stat-icon-property">
             {renderIcon('clock')}
           </span>
           <div className="stat-content-property">

@@ -1,0 +1,16 @@
+/* UserLayout.css */
+
+.user-layout-body {
+  display: flex;
+  align-items: flex-start;
+  min-height: 100vh;
+  background: #f1f5f9;
+}
+
+/* user-main takes all remaining width after the sidebar */
+.user-main {
+  flex: 1;
+  min-width: 0; /* prevent flex overflow */
+  min-height: calc(100vh - 80px);
+  overflow-x: hidden;
+}
