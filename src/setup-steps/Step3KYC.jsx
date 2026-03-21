@@ -3,86 +3,43 @@ import toast from 'react-hot-toast';
 import kycService from '../services/kycService';
 
 const Step3KYC = ({ onNext, onPrevious, initialSubStep = 1, singleStep = false }) => {
-  const [subStep, setSubStep] = useState(initialSubStep); // 1: Aadhaar, 2: PAN
-  const [loading, setLoading] = useState(false);
+  const [subStep, setSubStep]             = useState(initialSubStep);
+  const [loading, setLoading]             = useState(false);
+  const [kycStatus, setKycStatus]         = useState(null);
 
-  // Aadhaar — DigiLocker / Digiboost gateway flow
+  // Aadhaar DigiLocker state
   const [digilockerClientId, setDigilockerClientId] = useState(null);
-  const [gatewayOpen, setGatewayOpen] = useState(false);     // gateway popup is open
-  const [autoFinalizing, setAutoFinalizing] = useState(false);
-  const [gatewayUrl, setGatewayUrl] = useState(null);
-  // sessionFailed: old attempt ended in failure/mismatch — must start fresh
-  const [sessionFailed, setSessionFailed] = useState(false);
-  const [failureMessage, setFailureMessage] = useState('');
-  const popupRef = useRef(null);
-  const pollRef = useRef(null);
-  const msgHandlerRef = useRef(null); // stores active postMessage listener for cleanup
+  const [gatewayOpen, setGatewayOpen]               = useState(false);
+  const [autoFinalizing, setAutoFinalizing]         = useState(false);
+  const [gatewayUrl, setGatewayUrl]                 = useState(null);
+  const [sessionFailed, setSessionFailed]           = useState(false);
+  const [failureMessage, setFailureMessage]         = useState('');
+  const [aadhaarNeedsReview, setAadhaarNeedsReview] = useState(false);
+  const popupRef    = useRef(null);
+  const pollRef     = useRef(null);
+  const msgHandlerRef = useRef(null);
 
-  // PAN
+  // PAN state
   const [panNumber, setPanNumber] = useState('');
 
-  // Clean up poll interval AND message listener on unmount
+  useEffect(() => {
+    kycService.getKYCStatus().then((res) => {
+      if (res?.success && res?.data) setKycStatus(res.data);
+    }).catch(() => {});
+  }, []);
+
   useEffect(() => () => {
     if (pollRef.current) clearInterval(pollRef.current);
     if (msgHandlerRef.current) window.removeEventListener('message', msgHandlerRef.current);
   }, []);
 
-  // ==================== ICONS ====================
-  const renderIcon = (iconName) => {
-    const icons = {
-      document: (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-          <path d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-          <path d="M14 2V8H20" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-      ),
-      lock: (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-          <rect x="3" y="11" width="18" height="11" rx="2" strokeWidth="2"/>
-          <path d="M7 11V7C7 5.67392 7.52678 4.40215 8.46447 3.46447C9.40215 2.52678 10.6739 2 12 2C13.3261 2 14.5979 2.52678 15.5355 3.46447C16.4732 4.40215 17 5.67392 17 7V11" strokeWidth="2"/>
-        </svg>
-      ),
-      warning: (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-          <path d="M10.29 3.86L1.82 18C1.64537 18.3024 1.55296 18.6453 1.55199 18.9945C1.55101 19.3437 1.64151 19.6871 1.81445 19.9905C1.98738 20.2939 2.23675 20.5467 2.53773 20.7239C2.83871 20.901 3.18082 20.9962 3.53 21H20.47C20.8192 20.9962 21.1613 20.901 21.4623 20.7239C21.7633 20.5467 22.0126 20.2939 22.1856 19.9905C22.3585 19.6871 22.449 19.3437 22.448 18.9945C22.447 18.6453 22.3546 18.3024 22.18 18L13.71 3.86C13.5317 3.56611 13.2807 3.32312 12.9812 3.15448C12.6817 2.98585 12.3437 2.89725 12 2.89725C11.6563 2.89725 11.3183 2.98585 11.0188 3.15448C10.7193 3.32312 10.4683 3.56611 10.29 3.86V3.86Z" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-          <path d="M12 9V13M12 17H12.01" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-      ),
-      card: (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-          <rect x="1" y="4" width="22" height="16" rx="2" strokeWidth="2"/>
-          <path d="M1 10H23" strokeWidth="2"/>
-        </svg>
-      ),
-      check: (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-          <path d="M20 6L9 17L4 12" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-      ),
-    };
-    return icons[iconName] || null;
-  };
-
-  // ==================== AADHAAR (Digiboost gateway) ====================
-
+  // ── Helpers ───────────────────────────────────────────────
   const stopPolling = () => {
-    if (pollRef.current) {
-      clearInterval(pollRef.current);
-      pollRef.current = null;
-    }
+    if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
   };
-
   const stopMsgListener = () => {
-    if (msgHandlerRef.current) {
-      window.removeEventListener('message', msgHandlerRef.current);
-      msgHandlerRef.current = null;
-    }
+    if (msgHandlerRef.current) { window.removeEventListener('message', msgHandlerRef.current); msgHandlerRef.current = null; }
   };
-
-  /**
-   * Fully clears the current Aadhaar session state — call on any finalize failure
-   * so the old client_id can never be reused by pressing "Complete Verification" again.
-   */
   const clearAadhaarSession = () => {
     stopPolling();
     stopMsgListener();
@@ -94,39 +51,33 @@ const Step3KYC = ({ onNext, onPrevious, initialSubStep = 1, singleStep = false }
     setAutoFinalizing(false);
   };
 
+  // ── Aadhaar finalize ──────────────────────────────────────
   const runFinalize = async (clientId) => {
     setAutoFinalizing(true);
     try {
       const response = await kycService.finalizeDigiLocker(clientId);
       if (response.success) {
-        toast.success('Aadhaar verified successfully!');
-        if (singleStep) {
-          onNext();
+        kycService.getKYCStatus().then((res) => {
+          if (res?.success && res?.data) setKycStatus(res.data);
+        }).catch(() => {});
+
+        if (response.needs_review) {
+          clearAadhaarSession();
+          setAadhaarNeedsReview(true);
+          setFailureMessage(response.message || 'Your Aadhaar has been submitted for admin review.');
+          toast(response.message || 'Submitted for admin review.', { icon: 'ℹ️', duration: 8000 });
         } else {
-          setSubStep(2);
+          toast.success('Aadhaar submitted successfully.');
+          if (singleStep) { onNext(); } else { setSubStep(2); }
         }
         return;
       }
 
-      // Any non-success result: clear session so old client_id cannot be reused
       clearAadhaarSession();
-
-      if (response.needs_review) {
-        // Sent to admin review — not an error, but a fresh attempt can still be made
-        setFailureMessage(
-          response.message ||
-          'Your KYC has been sent for admin review. You will be notified once it is confirmed.'
-        );
-        setSessionFailed(true);
-        toast(response.message || 'Sent for admin review.', { icon: 'ℹ️', duration: 8000 });
-      } else {
-        const msg =
-          response.message ||
-          'Aadhaar verification failed. Please ensure you completed authorization in the DigiLocker window.';
-        setFailureMessage(msg);
-        setSessionFailed(true);
-        toast.error(msg, { duration: 8000 });
-      }
+      const msg = response.message || 'Aadhaar verification failed. Please try again.';
+      setFailureMessage(msg);
+      setSessionFailed(true);
+      toast.error(msg, { duration: 8000 });
     } catch (error) {
       clearAadhaarSession();
       const msg = error.message || error.error || 'Aadhaar verification failed.';
@@ -139,12 +90,10 @@ const Step3KYC = ({ onNext, onPrevious, initialSubStep = 1, singleStep = false }
   };
 
   const handleDigiLockerInit = async () => {
-    // Always close any stale popup before starting a new attempt
     if (popupRef.current && !popupRef.current.closed) popupRef.current.close();
     popupRef.current = null;
     stopPolling();
     stopMsgListener();
-    // Clear failure state so UI transitions back to loading
     setSessionFailed(false);
     setFailureMessage('');
 
@@ -160,31 +109,24 @@ const Step3KYC = ({ onNext, onPrevious, initialSubStep = 1, singleStep = false }
       setDigilockerClientId(client_id);
       setGatewayUrl(redirect_url);
 
-      // Use a unique popup name per attempt so the browser never reuses
-      // the previous window/tab context (which may still hold Surepass cookies).
-      const popupName = `digilocker_gateway_${client_id}`;
-
       const popup = window.open(
         redirect_url,
-        popupName,
+        `digilocker_gateway_${client_id}`,
         'width=640,height=720,scrollbars=yes,resizable=yes,left=200,top=80'
       );
 
       if (!popup || popup.closed) {
-        // Popup blocked — fall back gracefully
-        toast(
-          'Popup was blocked. Please allow popups for this site, then click "Open DigiLocker" to retry.',
-          { icon: '⚠️', duration: 6000 }
-        );
+        toast('Popup was blocked. Allow popups for this site, then click "Open DigiLocker" to retry.', {
+          icon: '⚠️', duration: 6000,
+        });
         setGatewayOpen(true);
         return;
       }
 
       popupRef.current = popup;
       setGatewayOpen(true);
-      toast.success('Complete Aadhaar authorization in the DigiLocker window.');
+      toast.success('Complete Aadhaar authorisation in the DigiLocker window.');
 
-      // Known Surepass / DigiLocker origins that may postMessage back.
       const TRUSTED_ORIGINS = [
         'https://sandbox.surepass.io',
         'https://kyc-api.surepass.io',
@@ -217,14 +159,11 @@ const Step3KYC = ({ onNext, onPrevious, initialSubStep = 1, singleStep = false }
       window.addEventListener('message', handleMessage);
 
       pollRef.current = setInterval(() => {
-        if (popup.closed) {
-          cleanup();
-          runFinalize(client_id);
-        }
+        if (popup.closed) { cleanup(); runFinalize(client_id); }
       }, 800);
 
     } catch (error) {
-      toast.error(error.message || error.error || 'Failed to initialize DigiLocker.');
+      toast.error(error.message || error.error || 'Failed to initialise DigiLocker.');
     } finally {
       setLoading(false);
     }
@@ -243,30 +182,21 @@ const Step3KYC = ({ onNext, onPrevious, initialSubStep = 1, singleStep = false }
   const handleRestart = () => {
     clearAadhaarSession();
     setSessionFailed(false);
+    setAadhaarNeedsReview(false);
     setFailureMessage('');
   };
 
-  // ==================== PAN ====================
+  // ── PAN verify ────────────────────────────────────────────
   const handlePANVerify = async () => {
     if (!panNumber || panNumber.length !== 10) {
       toast.error('Please enter a valid 10-character PAN number');
       return;
     }
-
     setLoading(true);
     try {
       const response = await kycService.verifyPAN(panNumber);
-
       if (response.success) {
-        toast.success('PAN verified successfully!');
-
-        if (!response.data?.aadhaar_linked) {
-          toast('PAN and Aadhaar are not linked. Please link them for full access.', {
-            duration: 5000,
-            icon: '⚠️',
-          });
-        }
-
+        toast.success('PAN submitted for review.');
         onNext();
       }
     } catch (error) {
@@ -276,129 +206,201 @@ const Step3KYC = ({ onNext, onPrevious, initialSubStep = 1, singleStep = false }
     }
   };
 
-  // ==================== RENDER ====================
-  return (
-    <div className="step-form">
-      {/* Sub-step Progress */}
-      <div className="kyc-substep-progress">
-        <div className={`substep-indicator ${subStep >= 1 ? 'active' : ''}`}>
-          <span>1</span>
-          <label>Aadhaar</label>
-        </div>
-        <div className="substep-line"></div>
-        <div className={`substep-indicator ${subStep >= 2 ? 'active' : ''}`}>
-          <span>2</span>
-          <label>PAN</label>
+  // ── Render helpers ────────────────────────────────────────
+
+  // Compact status callout bar
+  const StatusCallout = ({ variant, message, note }) => {
+    const cfg = {
+      submitted:  { bg: '#fffbeb', border: '#fde68a', color: '#92400e', icon: '○' },
+      verified:   { bg: '#eff6ff', border: '#bfdbfe', color: '#1e40af', icon: '○' },
+      rejected:   { bg: '#fff1f2', border: '#fecaca', color: '#991b1b', icon: '!' },
+      needs_retry:{ bg: '#fff7ed', border: '#fed7aa', color: '#9a3412', icon: '!' },
+      locked:     { bg: '#f0fdf4', border: '#a7f3d0', color: '#065f46', icon: '✓' },
+      info:       { bg: '#fffbeb', border: '#fde68a', color: '#92400e', icon: 'ℹ' },
+      error:      { bg: '#fff1f2', border: '#fecaca', color: '#991b1b', icon: '!' },
+    };
+    const c = cfg[variant] || cfg.info;
+    return (
+      <div className="kyc-callout" style={{ background: c.bg, borderColor: c.border, color: c.color }}>
+        <span className="kyc-callout-icon">{c.icon}</span>
+        <div className="kyc-callout-body">
+          <span className="kyc-callout-msg">{message}</span>
+          {note && <span className="kyc-callout-note">{note}</span>}
         </div>
       </div>
+    );
+  };
 
-      {/* ==================== SUB-STEP 1: AADHAAR (DigiLocker) ==================== */}
+  // Read-only data row grid
+  const DataGrid = ({ rows }) => (
+    <div className="kyc-data-grid">
+      {rows.filter(r => r.value).map(r => (
+        <div key={r.label} className={`kyc-data-row${r.wide ? ' kyc-data-wide' : ''}`}>
+          <span className="kyc-data-label">{r.label}</span>
+          <span className="kyc-data-value">{r.value}</span>
+        </div>
+      ))}
+    </div>
+  );
+
+  // ── RENDER ────────────────────────────────────────────────
+  return (
+    <div className="step-form kyc-module-form">
+
+      {/* Section tab navigation (only shown in multi-step flow) */}
+      {!singleStep && (
+        <div className="kyc-nav-tabs">
+          <button
+            className={`kyc-nav-tab${subStep === 1 ? ' active' : ''}`}
+            onClick={() => setSubStep(1)}
+          >
+            Aadhaar
+            {kycStatus?.aadhaar_locked && <span className="kyc-tab-check">✓</span>}
+          </button>
+          <button
+            className={`kyc-nav-tab${subStep === 2 ? ' active' : ''}`}
+            onClick={() => setSubStep(2)}
+          >
+            PAN
+            {kycStatus?.pan_locked && <span className="kyc-tab-check">✓</span>}
+          </button>
+        </div>
+      )}
+
+      {/* ══════════════ AADHAAR ══════════════ */}
       {subStep === 1 && (
-        <div className="kyc-substep">
-          <h3>Verify Aadhaar via DigiLocker</h3>
-          <p className="form-subtitle">We use Surepass Digiboost to securely fetch your Aadhaar details</p>
+        <div className="kyc-module">
+          <div className="kyc-module-header">
+            <h4 className="kyc-module-title">Aadhaar Verification</h4>
+            <p className="kyc-module-sub">Identity verification via DigiLocker (Surepass)</p>
+          </div>
 
-          {/* ── Session failed: must start fresh ── */}
-          {sessionFailed && (
+          {/* ── LOCKED ── */}
+          {kycStatus?.aadhaar_locked && (
             <>
-              <div className="info-box" style={{ borderColor: '#dc3545', marginBottom: '16px' }}>
-                <p className="info-item" style={{ color: '#dc3545' }}>
-                  {renderIcon('warning')} This Aadhaar attempt cannot be reused. Please start a fresh DigiLocker verification.
-                </p>
-                {failureMessage && (
-                  <p className="info-item" style={{ color: '#6b7280', fontSize: '13px', marginTop: '8px' }}>
-                    {failureMessage}
-                  </p>
-                )}
-              </div>
-              <div className="form-actions">
-                <button type="button" className="btn-secondary" onClick={onPrevious} disabled={loading}>
-                  Previous
-                </button>
-                <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={handleDigiLockerInit}
-                  disabled={loading}
-                >
-                  {loading ? 'Starting...' : 'Start Fresh Aadhaar Attempt'}
+              <StatusCallout
+                variant="locked"
+                message="Approved and locked by admin"
+                note={kycStatus.aadhaar_review_note || null}
+              />
+              {kycStatus?.aadhaar_name && (
+                <DataGrid rows={[
+                  { label: 'Name',           value: kycStatus.aadhaar_name },
+                  { label: 'Date of Birth',  value: kycStatus.aadhaar_dob },
+                  { label: 'Gender',         value: kycStatus.aadhaar_gender },
+                  { label: 'Aadhaar Last 4', value: kycStatus.aadhaar_number ? `XXXX XXXX ${kycStatus.aadhaar_number}` : null },
+                  { label: 'Address',        value: kycStatus.aadhaar_address, wide: true },
+                ]} />
+              )}
+              <div className="kyc-actions">
+                <button type="button" className="btn-kyc-secondary" onClick={onPrevious}>Close</button>
+                <button type="button" className="btn-kyc-primary" onClick={() => setSubStep(2)}>
+                  Continue to PAN
                 </button>
               </div>
             </>
           )}
 
-          {/* ── No session yet: initial state ── */}
-          {!gatewayOpen && !sessionFailed && (
+          {/* ── STATUS CALLOUTS (unlocked) ── */}
+          {!kycStatus?.aadhaar_locked && kycStatus?.aadhaar_review_status && kycStatus.aadhaar_review_status !== 'not_started' && (
             <>
-              <div className="info-box">
-                <p className="info-item">
-                  {renderIcon('document')} A DigiLocker authorization window will open
-                </p>
-                <p className="info-item">
-                  {renderIcon('lock')} Authorize access to your Aadhaar in DigiLocker
-                </p>
-                <p className="info-item">
-                  {renderIcon('check')} Verification completes automatically when you finish
-                </p>
+              {kycStatus.aadhaar_review_status === 'submitted' && (
+                <StatusCallout variant="submitted" message="Submitted — awaiting admin review" note="You may reverify if needed, or wait for approval." />
+              )}
+              {kycStatus.aadhaar_review_status === 'verified_unlocked' && (
+                <StatusCallout variant="verified" message="Verified — pending admin approval" />
+              )}
+              {kycStatus.aadhaar_review_status === 'rejected' && (
+                <StatusCallout variant="rejected" message="Rejected by admin" note={kycStatus.aadhaar_review_note || null} />
+              )}
+              {kycStatus.aadhaar_review_status === 'needs_retry' && (
+                <StatusCallout variant="needs_retry" message="Retry required" note={kycStatus.aadhaar_review_note || null} />
+              )}
+            </>
+          )}
+
+          {/* ── PROVIDER DATA (once submitted) ── */}
+          {!kycStatus?.aadhaar_locked && kycStatus?.aadhaar_name && (
+            <div className="kyc-data-section">
+              <p className="kyc-data-section-title">Details returned by DigiLocker</p>
+              <DataGrid rows={[
+                { label: 'Name',           value: kycStatus.aadhaar_name },
+                { label: 'Date of Birth',  value: kycStatus.aadhaar_dob },
+                { label: 'Gender',         value: kycStatus.aadhaar_gender },
+                { label: 'Aadhaar Last 4', value: kycStatus.aadhaar_number ? `XXXX XXXX ${kycStatus.aadhaar_number}` : null },
+                { label: 'Address',        value: kycStatus.aadhaar_address, wide: true },
+              ]} />
+            </div>
+          )}
+
+          {/* ── NEEDS REVIEW (this session) ── */}
+          {!kycStatus?.aadhaar_locked && aadhaarNeedsReview && !sessionFailed && !gatewayOpen && (
+            <>
+              <StatusCallout variant="info" message="Submitted for admin review" note={failureMessage} />
+              <div className="kyc-actions">
+                <button type="button" className="btn-kyc-secondary" onClick={onPrevious}>Close</button>
+                <button type="button" className="btn-kyc-primary" onClick={() => setSubStep(2)}>Continue to PAN</button>
               </div>
-              <div className="form-actions">
-                <button type="button" className="btn-secondary" onClick={onPrevious} disabled={loading}>
-                  Previous
-                </button>
-                <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={handleDigiLockerInit}
-                  disabled={loading}
-                >
-                  {loading ? 'Opening DigiLocker...' : 'Verify Aadhaar via DigiLocker'}
+            </>
+          )}
+
+          {/* ── SESSION FAILED ── */}
+          {!kycStatus?.aadhaar_locked && sessionFailed && (
+            <>
+              <StatusCallout variant="error" message="This attempt cannot be reused — please start a fresh verification." note={failureMessage} />
+              <p className="kyc-session-note">
+                If the same DigiLocker account keeps opening in your browser, try another browser or an incognito/private window to start with a clean DigiLocker session.
+              </p>
+              <div className="kyc-actions">
+                <button type="button" className="btn-kyc-secondary" onClick={onPrevious} disabled={loading}>Close</button>
+                <button type="button" className="btn-kyc-primary" onClick={handleDigiLockerInit} disabled={loading}>
+                  {loading ? 'Starting…' : 'Start Fresh Aadhaar Verification'}
                 </button>
               </div>
             </>
           )}
 
-          {/* ── Gateway open: waiting for authorization ── */}
-          {gatewayOpen && !sessionFailed && (
+          {/* ── INITIAL / REVERIFY ── */}
+          {!kycStatus?.aadhaar_locked && !gatewayOpen && !sessionFailed && !aadhaarNeedsReview && (
             <>
-              <div className="info-box" style={{ marginBottom: '16px' }}>
-                {autoFinalizing ? (
-                  <p className="info-item">
-                    {renderIcon('check')} Authorization received — verifying Aadhaar...
-                  </p>
-                ) : (
-                  <p className="info-item">
-                    {renderIcon('warning')} Complete the DigiLocker authorization in the popup window.
-                    Verification will proceed automatically once you finish.
-                  </p>
-                )}
+              <ul className="kyc-steps-list">
+                <li>A DigiLocker authorisation window will open in a new tab</li>
+                <li>Authorise access to your Aadhaar in DigiLocker</li>
+                <li>Verification completes automatically once you authorise</li>
+              </ul>
+              <p className="kyc-session-note">
+                <strong>Note:</strong> A fresh attempt creates a new verification session in this app, but DigiLocker may reopen the same logged-in account in your browser. If the wrong DigiLocker account opens again, try another browser or an incognito/private window.
+              </p>
+              <div className="kyc-actions">
+                <button type="button" className="btn-kyc-secondary" onClick={onPrevious} disabled={loading}>Close</button>
+                <button type="button" className="btn-kyc-primary" onClick={handleDigiLockerInit} disabled={loading}>
+                  {loading ? 'Opening DigiLocker…' : 'Start Aadhaar Verification'}
+                </button>
               </div>
+            </>
+          )}
 
-              {/* Fallback if popup was blocked */}
+          {/* ── GATEWAY OPEN ── */}
+          {!kycStatus?.aadhaar_locked && gatewayOpen && !sessionFailed && (
+            <>
+              <StatusCallout
+                variant={autoFinalizing ? 'verified' : 'submitted'}
+                message={autoFinalizing
+                  ? 'Authorisation received — verifying…'
+                  : 'Complete authorisation in the DigiLocker popup window.'}
+              />
               {gatewayUrl && (
-                <p className="form-subtitle" style={{ marginBottom: '8px' }}>
+                <p className="kyc-popup-fallback">
                   Popup not opening?{' '}
-                  <a href={gatewayUrl} target="_blank" rel="noopener noreferrer">
-                    Click here to open DigiLocker
-                  </a>
+                  <a href={gatewayUrl} target="_blank" rel="noopener noreferrer">Open DigiLocker manually</a>
                 </p>
               )}
-
-              <div className="form-actions">
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={handleRestart}
-                  disabled={loading || autoFinalizing}
-                >
+              <div className="kyc-actions">
+                <button type="button" className="btn-kyc-secondary" onClick={handleRestart} disabled={loading || autoFinalizing}>
                   Restart
                 </button>
-                <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={handleManualFinalize}
-                  disabled={loading || autoFinalizing}
-                >
-                  {autoFinalizing ? 'Verifying...' : 'Complete Verification'}
+                <button type="button" className="btn-kyc-primary" onClick={handleManualFinalize} disabled={loading || autoFinalizing}>
+                  {autoFinalizing ? 'Verifying…' : 'Complete Verification'}
                 </button>
               </div>
             </>
@@ -406,47 +408,135 @@ const Step3KYC = ({ onNext, onPrevious, initialSubStep = 1, singleStep = false }
         </div>
       )}
 
-      {/* ==================== SUB-STEP 2: PAN ==================== */}
+      {/* ══════════════ PAN ══════════════ */}
       {subStep === 2 && (
-        <div className="kyc-substep">
-          <h3>Verify PAN Card</h3>
-          <p className="form-subtitle">Enter your PAN card number</p>
-
-          <div className="form-group">
-            <label>PAN Number *</label>
-            <input
-              type="text"
-              placeholder="ABCDE1234F"
-              value={panNumber}
-              onChange={(e) => setPanNumber(e.target.value.toUpperCase())}
-              maxLength="10"
-              disabled={loading}
-              style={{ textTransform: 'uppercase' }}
-            />
+        <div className="kyc-module">
+          <div className="kyc-module-header">
+            <h4 className="kyc-module-title">PAN Verification</h4>
+            <p className="kyc-module-sub">Verify your PAN details for investment and tax compliance</p>
           </div>
 
-          <div className="info-box">
-            <p className="info-item">
-              {renderIcon('card')} Enter 10-character PAN number
-            </p>
-            <p className="info-item">
-              {renderIcon('check')} Will be verified with Income Tax Department
-            </p>
-          </div>
+          {/* ── LOCKED ── */}
+          {kycStatus?.pan_locked && (
+            <>
+              <StatusCallout variant="locked" message="PAN approved and locked by admin" note={kycStatus.pan_review_note || null} />
+              {kycStatus?.pan_name && (
+                <DataGrid rows={[
+                  { label: 'Name',         value: kycStatus.pan_name },
+                  { label: 'Date of Birth',value: kycStatus.pan_dob },
+                  { label: 'PAN Number',   value: kycStatus.pan_number },
+                ]} />
+              )}
+              <div className="kyc-actions">
+                <button type="button" className="btn-kyc-secondary" onClick={() => setSubStep(1)}>Back</button>
+                <button type="button" className="btn-kyc-primary" onClick={onNext}>Continue</button>
+              </div>
+            </>
+          )}
 
-          <div className="form-actions">
-            <button type="button" className="btn-secondary" onClick={() => setSubStep(1)} disabled={loading}>
-              Previous
-            </button>
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={handlePANVerify}
-              disabled={loading || panNumber.length !== 10}
-            >
-              {loading ? 'Verifying...' : 'Verify PAN'}
-            </button>
-          </div>
+          {/* ── STATUS CALLOUTS (unlocked) ── */}
+          {!kycStatus?.pan_locked && kycStatus?.pan_review_status && kycStatus.pan_review_status !== 'not_started' && (
+            <>
+              {kycStatus.pan_review_status === 'submitted' && (
+                <StatusCallout variant="submitted" message="PAN submitted — awaiting admin review" note="You may reverify if needed, or wait for approval." />
+              )}
+              {kycStatus.pan_review_status === 'verified_unlocked' && (
+                <StatusCallout variant="verified" message="PAN verified — pending admin approval" />
+              )}
+              {kycStatus.pan_review_status === 'rejected' && (
+                <StatusCallout variant="rejected" message="PAN rejected by admin" note={kycStatus.pan_review_note || null} />
+              )}
+              {kycStatus.pan_review_status === 'needs_retry' && (
+                <StatusCallout variant="needs_retry" message="PAN retry required" note={kycStatus.pan_review_note || null} />
+              )}
+            </>
+          )}
+
+          {/* ── PROVIDER DATA (once submitted) ── */}
+          {!kycStatus?.pan_locked && kycStatus?.pan_name && (
+            <div className="kyc-data-section">
+              <p className="kyc-data-section-title">PAN verification result</p>
+              <p style={{ fontSize: '0.78rem', color: '#6b7280', margin: '0 0 0.75rem', lineHeight: 1.5 }}>
+                These results show how the submitted identity details matched the PAN verification records.
+              </p>
+
+              {/* Mismatch callout */}
+              {((kycStatus.pan_name_status && kycStatus.pan_name_status !== 'MATCHING') ||
+                (kycStatus.pan_dob_status  && kycStatus.pan_dob_status  !== 'MATCHING')) && (
+                <div style={{
+                  background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 7,
+                  padding: '8px 12px', marginBottom: '0.75rem',
+                  fontSize: '0.8rem', color: '#92400e', lineHeight: 1.5,
+                }}>
+                  The submitted name or date of birth does not match this PAN verification result.
+                  {' '}You can reverify with the correct PAN details or wait for admin review.
+                </div>
+              )}
+
+              {/* Submitted PAN */}
+              <DataGrid rows={[
+                { label: 'Submitted PAN', value: kycStatus.pan_number },
+              ]} />
+
+              {/* Match results */}
+              {(kycStatus.pan_provider_status || kycStatus.pan_name_status || kycStatus.pan_dob_status || kycStatus.pan_aadhaar_seeding_status) && (
+                <DataGrid rows={[
+                  ...(kycStatus.pan_provider_status ? [{ label: 'PAN record status', value: kycStatus.pan_provider_status }] : []),
+                  ...(kycStatus.pan_name_status     ? [{ label: 'Name match result',  value: kycStatus.pan_name_status }] : []),
+                  ...(kycStatus.pan_dob_status      ? [{ label: 'DOB match result',   value: kycStatus.pan_dob_status }] : []),
+                  ...(kycStatus.pan_aadhaar_seeding_status ? [{ label: 'Aadhaar seeding (info only)', value: kycStatus.pan_aadhaar_seeding_status }] : []),
+                ]} />
+              )}
+
+              {/* Provider-returned values — de-emphasised on mismatch */}
+              {(() => {
+                const allMatching = kycStatus.pan_name_status === 'MATCHING' && kycStatus.pan_dob_status === 'MATCHING';
+                const hasMismatch = (kycStatus.pan_name_status && kycStatus.pan_name_status !== 'MATCHING') ||
+                                    (kycStatus.pan_dob_status  && kycStatus.pan_dob_status  !== 'MATCHING');
+                return (
+                  <div style={{ opacity: hasMismatch ? 0.6 : 1 }}>
+                    <DataGrid rows={[
+                      { label: allMatching ? 'Verified name'          : 'Returned name',          value: kycStatus.pan_name },
+                      ...(kycStatus.pan_dob ? [{ label: allMatching ? 'Verified date of birth' : 'Returned date of birth', value: kycStatus.pan_dob }] : []),
+                    ]} />
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+
+          {/* ── PAN INPUT FORM ── */}
+          {!kycStatus?.pan_locked && (
+            <>
+              <div className="kyc-input-row">
+                <label className="kyc-input-label">PAN Number *</label>
+                <input
+                  className="kyc-input"
+                  type="text"
+                  placeholder="ABCDE1234F"
+                  value={panNumber}
+                  onChange={(e) => setPanNumber(e.target.value.toUpperCase())}
+                  maxLength="10"
+                  disabled={loading}
+                  style={{ textTransform: 'uppercase' }}
+                />
+                <p className="kyc-input-hint">10-character alphanumeric PAN, as issued by Income Tax Department</p>
+              </div>
+              <div className="kyc-actions">
+                <button type="button" className="btn-kyc-secondary" onClick={() => setSubStep(1)} disabled={loading}>
+                  Back to Aadhaar
+                </button>
+                <button
+                  type="button"
+                  className="btn-kyc-primary"
+                  onClick={handlePANVerify}
+                  disabled={loading || panNumber.length !== 10}
+                >
+                  {loading ? 'Verifying…' : 'Submit PAN'}
+                </button>
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>

@@ -2,17 +2,15 @@ import api from './api';
 
 const authService = {
   // Send OTP to mobile number
-// Send OTP to mobile number
-  sendOTP: async (phoneNumber, isSignup = false, name = '', email = '') => {
+  sendOTP: async (phoneNumber, isSignup = false, email = '') => {
     try {
-      const payload = { 
+      const payload = {
         phone: phoneNumber,
         is_signup: isSignup
       };
-      
-      // If signup, include name and email
-      if (isSignup) {
-        payload.name = name;
+
+      // Minimal signup: only email collected at OTP stage, legal name in Complete Profile
+      if (isSignup && email) {
         payload.email = email;
       }
 
@@ -50,20 +48,6 @@ verifyOTP: async (phoneNumber, otp, inviteCode = null) => {
     throw error.response?.data || { error: 'Invalid OTP' };
   }
 },
-
-  // Complete registration (after OTP verification for new users)
-  completeRegistration: async (phoneNumber, name, email) => {
-    try {
-      const response = await api.post('/auth/register/', {
-        phone: phoneNumber,
-        name: name,
-        email: email,
-      });
-      return response.data;
-    } catch (error) {
-      throw error.response?.data || { error: 'Registration failed' };
-    }
-  },
 
   // Get current user info
   getCurrentUser: async () => {

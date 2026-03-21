@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import adminService from '../../services/adminService';
+import adminService, { lockAadhaar, lockPAN } from '../../services/adminService';
 import kycService from '../../services/kycService';
 import StatusBadge from '../../components/admin/StatusBadge';
 import ActionModal from '../../components/admin/ActionModal';
@@ -24,6 +24,14 @@ const AdminKYCDetail = () => {
     requireReason: false
   });
   const [actionLoading, setActionLoading] = useState(false);
+
+  // Aadhaar lock action state
+  const [aadhaarNote, setAadhaarNote] = useState('');
+  const [aadhaarLockLoading, setAadhaarLockLoading] = useState(false);
+
+  // PAN lock action state
+  const [panNote, setPanNote] = useState('');
+  const [panLockLoading, setPanLockLoading] = useState(false);
 
   useEffect(() => {
     fetchKYCDetail();
@@ -95,6 +103,42 @@ const fetchKYCDetail = async () => {
       toast.error(error.message || 'Action failed');
     } finally {
       setActionLoading(false);
+    }
+  };
+
+  const handleAadhaarLockAction = async (action) => {
+    setAadhaarLockLoading(true);
+    try {
+      const res = await lockAadhaar(kycId, action, aadhaarNote);
+      if (res.data?.success) {
+        toast.success(res.data.message || 'Aadhaar action applied.');
+        setAadhaarNote('');
+        await fetchKYCDetail();
+      } else {
+        toast.error(res.data?.message || 'Action failed.');
+      }
+    } catch (error) {
+      toast.error(error?.response?.data?.message || 'Aadhaar action failed.');
+    } finally {
+      setAadhaarLockLoading(false);
+    }
+  };
+
+  const handlePANLockAction = async (action) => {
+    setPanLockLoading(true);
+    try {
+      const res = await lockPAN(kycId, action, panNote);
+      if (res.data?.success) {
+        toast.success(res.data.message || 'PAN action applied.');
+        setPanNote('');
+        await fetchKYCDetail();
+      } else {
+        toast.error(res.data?.message || 'Action failed.');
+      }
+    } catch (error) {
+      toast.error(error?.response?.data?.message || 'PAN action failed.');
+    } finally {
+      setPanLockLoading(false);
     }
   };
 
@@ -202,50 +246,51 @@ const fetchKYCDetail = async () => {
               KYC Status Overview
             </h3>
             <div className="kyc-checklist-detail">
-              <div className={`kyc-check-item-detail ${kyc.aadhaar_verified ? 'verified' : 'pending'}`}>
-                <span className="check-icon-detail">
-                  {kyc.aadhaar_verified ? '✓' : '○'}
-                </span>
-                <div className="check-content">
-                  <span className="check-label-detail">Aadhaar Verification</span>
-                  <span className="check-status">
-                    {kyc.aadhaar_verified ? 'Verified' : 'Pending'}
-                  </span>
-                </div>
-              </div>
+              {/* Aadhaar — review-lock state */}
+              {(() => {
+                const s = kyc.aadhaar_review_status || 'not_started';
+                const locked = kyc.aadhaar_locked;
+                const cls = locked ? 'verified' : s === 'submitted' ? 'pending' : s === 'rejected' ? 'rejected' : s === 'needs_retry' ? 'warning' : 'pending';
+                const icon = locked ? '✓' : s === 'rejected' ? '✗' : s === 'needs_retry' ? '⚠' : '○';
+                const label = locked ? 'Approved & Locked' : s === 'submitted' ? 'Submitted — pending review' : s === 'rejected' ? 'Rejected' : s === 'needs_retry' ? 'Needs Retry' : s === 'verified_unlocked' ? 'Verified (unlocked)' : 'Not Started';
+                return (
+                  <div className={`kyc-check-item-detail ${cls}`}>
+                    <span className="check-icon-detail">{icon}</span>
+                    <div className="check-content">
+                      <span className="check-label-detail">Aadhaar</span>
+                      <span className="check-status">{label}</span>
+                    </div>
+                  </div>
+                );
+              })()}
 
-              <div className={`kyc-check-item-detail ${kyc.pan_verified ? 'verified' : 'pending'}`}>
-                <span className="check-icon-detail">
-                  {kyc.pan_verified ? '✓' : '○'}
-                </span>
-                <div className="check-content">
-                  <span className="check-label-detail">PAN Verification</span>
-                  <span className="check-status">
-                    {kyc.pan_verified ? 'Verified' : 'Pending'}
-                  </span>
-                </div>
-              </div>
+              {/* PAN — review-lock state */}
+              {(() => {
+                const s = kyc.pan_review_status || 'not_started';
+                const locked = kyc.pan_locked;
+                const cls = locked ? 'verified' : s === 'submitted' ? 'pending' : s === 'rejected' ? 'rejected' : s === 'needs_retry' ? 'warning' : 'pending';
+                const icon = locked ? '✓' : s === 'rejected' ? '✗' : s === 'needs_retry' ? '⚠' : '○';
+                const label = locked ? 'Approved & Locked' : s === 'submitted' ? 'Submitted — pending review' : s === 'rejected' ? 'Rejected' : s === 'needs_retry' ? 'Needs Retry' : s === 'verified_unlocked' ? 'Verified (unlocked)' : 'Not Started';
+                return (
+                  <div className={`kyc-check-item-detail ${cls}`}>
+                    <span className="check-icon-detail">{icon}</span>
+                    <div className="check-content">
+                      <span className="check-label-detail">PAN</span>
+                      <span className="check-status">{label}</span>
+                    </div>
+                  </div>
+                );
+              })()}
 
+              {/* Bank — boolean is fine, it's not a review-lock field */}
               <div className={`kyc-check-item-detail ${kyc.bank_verified ? 'verified' : 'optional'}`}>
                 <span className="check-icon-detail">
                   {kyc.bank_verified ? '✓' : '○'}
                 </span>
                 <div className="check-content">
-                  <span className="check-label-detail">Bank Verification</span>
+                  <span className="check-label-detail">Bank</span>
                   <span className="check-status">
                     {kyc.bank_verified ? 'Verified' : 'Optional'}
-                  </span>
-                </div>
-              </div>
-
-              <div className={`kyc-check-item-detail ${kyc.pan_aadhaar_linked ? 'verified' : 'warning'}`}>
-                <span className="check-icon-detail">
-                  {kyc.pan_aadhaar_linked ? '✓' : '⚠'}
-                </span>
-                <div className="check-content">
-                  <span className="check-label-detail">PAN-Aadhaar Link</span>
-                  <span className="check-status">
-                    {kyc.pan_aadhaar_linked ? 'Linked' : 'Not Linked'}
                   </span>
                 </div>
               </div>
@@ -278,6 +323,12 @@ const fetchKYCDetail = async () => {
                   <div className="info-item-detail">
                     <span className="info-label-detail">First Name</span>
                     <span className="info-value-detail">{kyc.profile_identity.first_name}</span>
+                  </div>
+                )}
+                {kyc.profile_identity.middle_name && (
+                  <div className="info-item-detail">
+                    <span className="info-label-detail">Middle Name</span>
+                    <span className="info-value-detail">{kyc.profile_identity.middle_name}</span>
                   </div>
                 )}
                 {kyc.profile_identity.last_name && (
@@ -416,7 +467,7 @@ const fetchKYCDetail = async () => {
           )}
 
           {/* PAN Details */}
-          {kyc.pan_verified && (
+          {(kyc.pan_name || kyc.pan_number || (kyc.pan_review_status && kyc.pan_review_status !== 'not_started')) && (
             <div className="info-section">
               <h3>
                 <span className="section-icon">{renderIcon('document')}</span>
@@ -428,18 +479,113 @@ const fetchKYCDetail = async () => {
                   <span className="info-value-detail">{kyc.pan_number || 'N/A'}</span>
                 </div>
                 <div className="info-item-detail">
-                  <span className="info-label-detail">Name</span>
+                  <span className="info-label-detail">Returned Name</span>
                   <span className="info-value-detail">{kyc.pan_name || 'N/A'}</span>
                 </div>
                 <div className="info-item-detail">
-                  <span className="info-label-detail">Date of Birth</span>
+                  <span className="info-label-detail">Returned DOB</span>
                   <span className="info-value-detail">
-                    {kyc.pan_dob 
+                    {kyc.pan_dob
                       ? new Date(kyc.pan_dob).toLocaleDateString('en-IN')
                       : 'N/A'}
                   </span>
                 </div>
+                <div className="info-item-detail">
+                  <span className="info-label-detail">Review Status</span>
+                  <span className="info-value-detail">{kyc.pan_review_status || 'N/A'}</span>
+                </div>
+                <div className="info-item-detail">
+                  <span className="info-label-detail">Locked State</span>
+                  <span className="info-value-detail">{kyc.pan_locked ? 'Approved & Locked' : 'Unlocked'}</span>
+                </div>
+                <div className="info-item-detail full-width">
+                  <span className="info-label-detail">Review Note</span>
+                  <span className="info-value-detail">{kyc.pan_review_note || 'N/A'}</span>
+                </div>
+                {kyc.pan_aadhaar_linked !== null && kyc.pan_aadhaar_linked !== undefined && (
+                  <div className="info-item-detail">
+                    <span className="info-label-detail" style={{ color: '#9ca3af' }}>
+                      Aadhaar Seeding
+                      <span style={{ fontSize: '0.7rem', marginLeft: 4, fontWeight: 400 }}>(info only)</span>
+                    </span>
+                    <span className="info-value-detail" style={{ color: '#6b7280', fontSize: '0.82rem' }}>
+                      {kyc.pan_aadhaar_linked ? 'Linked' : 'Not linked'}
+                    </span>
+                  </div>
+                )}
               </div>
+
+              {/* PAN Provider Match Evidence */}
+              {kyc.pan_review_evidence && (
+                <div style={{ marginTop: '0.75rem', padding: '10px 12px', background: '#f8fafc', borderRadius: 8, border: '1px solid #e2e8f0' }}>
+                  <p style={{ fontSize: '0.75rem', fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em', margin: '0 0 8px' }}>
+                    PAN Verification Evidence
+                  </p>
+                  <div className="info-grid-detail">
+                    {kyc.pan_review_evidence.pan_provider_status && (
+                      <div className="info-item-detail">
+                        <span className="info-label-detail">PAN Record Status</span>
+                        <span className="info-value-detail">{kyc.pan_review_evidence.pan_provider_status}</span>
+                      </div>
+                    )}
+                    {kyc.pan_review_evidence.name_status && (
+                      <div className="info-item-detail">
+                        <span className="info-label-detail">Name Match Result</span>
+                        <span className="info-value-detail">
+                          <span style={{
+                            padding: '2px 10px', borderRadius: 12, fontSize: '0.82rem', fontWeight: 600,
+                            background: kyc.pan_review_evidence.name_status === 'MATCHING' ? '#d1fae5' : '#fee2e2',
+                            color:      kyc.pan_review_evidence.name_status === 'MATCHING' ? '#065f46' : '#991b1b',
+                          }}>
+                            {kyc.pan_review_evidence.name_status}
+                          </span>
+                        </span>
+                      </div>
+                    )}
+                    {kyc.pan_review_evidence.dob_status && (
+                      <div className="info-item-detail">
+                        <span className="info-label-detail">DOB Match Result</span>
+                        <span className="info-value-detail">
+                          <span style={{
+                            padding: '2px 10px', borderRadius: 12, fontSize: '0.82rem', fontWeight: 600,
+                            background: kyc.pan_review_evidence.dob_status === 'MATCHING' ? '#d1fae5' : '#fee2e2',
+                            color:      kyc.pan_review_evidence.dob_status === 'MATCHING' ? '#065f46' : '#991b1b',
+                          }}>
+                            {kyc.pan_review_evidence.dob_status}
+                          </span>
+                        </span>
+                      </div>
+                    )}
+                    {kyc.pan_review_evidence.pan_type && (
+                      <div className="info-item-detail">
+                        <span className="info-label-detail">PAN Type</span>
+                        <span className="info-value-detail">{kyc.pan_review_evidence.pan_type}</span>
+                      </div>
+                    )}
+                    {kyc.pan_review_evidence.pan_name && (
+                      <div className="info-item-detail">
+                        <span className="info-label-detail">Returned Name</span>
+                        <span className="info-value-detail">{kyc.pan_review_evidence.pan_name}</span>
+                      </div>
+                    )}
+                    {kyc.pan_review_evidence.pan_dob && (
+                      <div className="info-item-detail">
+                        <span className="info-label-detail">Returned DOB</span>
+                        <span className="info-value-detail">{kyc.pan_review_evidence.pan_dob}</span>
+                      </div>
+                    )}
+                    {kyc.pan_review_evidence.aadhaar_seeding_status && (
+                      <div className="info-item-detail">
+                        <span className="info-label-detail" style={{ color: '#9ca3af' }}>
+                          Aadhaar Seeding
+                          <span style={{ fontSize: '0.7rem', marginLeft: 4, fontWeight: 400 }}>(info only)</span>
+                        </span>
+                        <span className="info-value-detail" style={{ color: '#6b7280', fontSize: '0.82rem' }}>{kyc.pan_review_evidence.aadhaar_seeding_status}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -508,6 +654,196 @@ const fetchKYCDetail = async () => {
                     {kyc.verified_by.username || 'N/A'}
                   </span>
                 </div>
+              )}
+            </div>
+          </div>
+
+          {/* ── AADHAAR ADMIN ACTIONS ── */}
+          <div className="info-section">
+            <h3>
+              <span className="section-icon">{renderIcon('document')}</span>
+              Aadhaar Admin Actions
+            </h3>
+            <div className="info-grid-detail" style={{ marginBottom: '0.75rem' }}>
+              <div className="info-item-detail">
+                <span className="info-label-detail">Review Status</span>
+                <span className="info-value-detail" style={{ fontWeight: 600 }}>
+                  {kyc.aadhaar_review_status || 'not_started'}
+                </span>
+              </div>
+              <div className="info-item-detail">
+                <span className="info-label-detail">Locked</span>
+                <span className="info-value-detail">
+                  {kyc.aadhaar_locked ? (
+                    <span style={{ color: '#16a34a', fontWeight: 600 }}>Yes</span>
+                  ) : (
+                    <span style={{ color: '#6b7280' }}>No</span>
+                  )}
+                </span>
+              </div>
+              {kyc.aadhaar_locked_at && (
+                <div className="info-item-detail">
+                  <span className="info-label-detail">Locked At</span>
+                  <span className="info-value-detail">
+                    {new Date(kyc.aadhaar_locked_at).toLocaleString('en-IN')}
+                  </span>
+                </div>
+              )}
+              {kyc.aadhaar_locked_by_name && (
+                <div className="info-item-detail">
+                  <span className="info-label-detail">Locked By</span>
+                  <span className="info-value-detail">{kyc.aadhaar_locked_by_name}</span>
+                </div>
+              )}
+              {kyc.aadhaar_review_note && (
+                <div className="info-item-detail full-width">
+                  <span className="info-label-detail">Admin Note</span>
+                  <span className="info-value-detail">{kyc.aadhaar_review_note}</span>
+                </div>
+              )}
+            </div>
+            <div className="form-group" style={{ marginBottom: '0.75rem' }}>
+              <label style={{ fontWeight: 500, fontSize: '0.875rem' }}>Note (optional)</label>
+              <textarea
+                rows={2}
+                placeholder="Add a note for this action..."
+                value={aadhaarNote}
+                onChange={(e) => setAadhaarNote(e.target.value)}
+                style={{
+                  width: '100%', padding: '8px', borderRadius: 6,
+                  border: '1px solid #e2e8f0', fontSize: '0.875rem', resize: 'vertical',
+                }}
+                disabled={aadhaarLockLoading}
+              />
+            </div>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                className="btn-action-detail btn-approve-large"
+                onClick={() => handleAadhaarLockAction('approve_lock')}
+                disabled={aadhaarLockLoading || kyc.aadhaar_review_status === 'approved_locked'}
+                title="Approve and permanently lock Aadhaar"
+              >
+                {aadhaarLockLoading ? '...' : 'Approve & Lock'}
+              </button>
+              <button
+                className="btn-action-detail btn-reject-large"
+                onClick={() => handleAadhaarLockAction('reject')}
+                disabled={aadhaarLockLoading}
+              >
+                Reject
+              </button>
+              <button
+                className="btn-action-detail"
+                style={{ background: '#ea580c', color: '#fff', border: 'none', padding: '8px 16px', borderRadius: 6, cursor: 'pointer', fontWeight: 600 }}
+                onClick={() => handleAadhaarLockAction('needs_retry')}
+                disabled={aadhaarLockLoading}
+              >
+                Needs Retry
+              </button>
+              {kyc.aadhaar_locked && (
+                <button
+                  className="btn-action-detail"
+                  style={{ background: '#6b7280', color: '#fff', border: 'none', padding: '8px 16px', borderRadius: 6, cursor: 'pointer', fontWeight: 600 }}
+                  onClick={() => handleAadhaarLockAction('unlock')}
+                  disabled={aadhaarLockLoading}
+                >
+                  Unlock
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* ── PAN ADMIN ACTIONS ── */}
+          <div className="info-section">
+            <h3>
+              <span className="section-icon">{renderIcon('document')}</span>
+              PAN Admin Actions
+            </h3>
+            <div className="info-grid-detail" style={{ marginBottom: '0.75rem' }}>
+              <div className="info-item-detail">
+                <span className="info-label-detail">Review Status</span>
+                <span className="info-value-detail" style={{ fontWeight: 600 }}>
+                  {kyc.pan_review_status || 'not_started'}
+                </span>
+              </div>
+              <div className="info-item-detail">
+                <span className="info-label-detail">Locked</span>
+                <span className="info-value-detail">
+                  {kyc.pan_locked ? (
+                    <span style={{ color: '#16a34a', fontWeight: 600 }}>Yes</span>
+                  ) : (
+                    <span style={{ color: '#6b7280' }}>No</span>
+                  )}
+                </span>
+              </div>
+              {kyc.pan_locked_at && (
+                <div className="info-item-detail">
+                  <span className="info-label-detail">Locked At</span>
+                  <span className="info-value-detail">
+                    {new Date(kyc.pan_locked_at).toLocaleString('en-IN')}
+                  </span>
+                </div>
+              )}
+              {kyc.pan_locked_by_name && (
+                <div className="info-item-detail">
+                  <span className="info-label-detail">Locked By</span>
+                  <span className="info-value-detail">{kyc.pan_locked_by_name}</span>
+                </div>
+              )}
+              {kyc.pan_review_note && (
+                <div className="info-item-detail full-width">
+                  <span className="info-label-detail">Admin Note</span>
+                  <span className="info-value-detail">{kyc.pan_review_note}</span>
+                </div>
+              )}
+            </div>
+            <div className="form-group" style={{ marginBottom: '0.75rem' }}>
+              <label style={{ fontWeight: 500, fontSize: '0.875rem' }}>Note (optional)</label>
+              <textarea
+                rows={2}
+                placeholder="Add a note for this action..."
+                value={panNote}
+                onChange={(e) => setPanNote(e.target.value)}
+                style={{
+                  width: '100%', padding: '8px', borderRadius: 6,
+                  border: '1px solid #e2e8f0', fontSize: '0.875rem', resize: 'vertical',
+                }}
+                disabled={panLockLoading}
+              />
+            </div>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                className="btn-action-detail btn-approve-large"
+                onClick={() => handlePANLockAction('approve_lock')}
+                disabled={panLockLoading || kyc.pan_review_status === 'approved_locked'}
+                title="Approve and permanently lock PAN"
+              >
+                {panLockLoading ? '...' : 'Approve & Lock'}
+              </button>
+              <button
+                className="btn-action-detail btn-reject-large"
+                onClick={() => handlePANLockAction('reject')}
+                disabled={panLockLoading}
+              >
+                Reject
+              </button>
+              <button
+                className="btn-action-detail"
+                style={{ background: '#ea580c', color: '#fff', border: 'none', padding: '8px 16px', borderRadius: 6, cursor: 'pointer', fontWeight: 600 }}
+                onClick={() => handlePANLockAction('needs_retry')}
+                disabled={panLockLoading}
+              >
+                Needs Retry
+              </button>
+              {kyc.pan_locked && (
+                <button
+                  className="btn-action-detail"
+                  style={{ background: '#6b7280', color: '#fff', border: 'none', padding: '8px 16px', borderRadius: 6, cursor: 'pointer', fontWeight: 600 }}
+                  onClick={() => handlePANLockAction('unlock')}
+                  disabled={panLockLoading}
+                >
+                  Unlock
+                </button>
               )}
             </div>
           </div>
