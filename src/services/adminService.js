@@ -240,6 +240,22 @@ const adminService = {
 
   // ── eSign ────────────────────────────────────────────────────────────────
 
+  getDocumentPageCount: async (docId) => {
+    const resp = await api.get(`/admin/documents/${docId}/page-count/`);
+    return resp.data;
+  },
+
+  sendESignRequest: async ({ document_id, target_user_ids, investment_id, placement_mode, signature_positions }) => {
+    const resp = await api.post('/admin/documents/esign/request/', {
+      document_id,
+      target_user_ids,
+      investment_id,
+      placement_mode,
+      signature_positions,
+    });
+    return resp.data;
+  },
+
   listESignRequests: async (filters = {}) => {
     const params = new URLSearchParams();
     if (filters.document_id) params.append('document_id', filters.document_id);
@@ -971,3 +987,11 @@ getCPLeads: async (cpId) => {
 };
 
 export default adminService;
+
+// ── KYC lock action helpers (named exports for direct import) ──────────────
+
+export const lockAadhaar = (kycId, action, note = '') =>
+  api.post(`/admin/kyc/${kycId}/aadhaar/lock/`, { action, note });
+
+export const lockPAN = (kycId, action, note = '') =>
+  api.post(`/admin/kyc/${kycId}/pan/lock/`, { action, note });

@@ -15,7 +15,6 @@ const LoginSignup = () => {
 
   const [isLogin, setIsLogin] = useState(true);
   const [mobileNo, setMobileNo] = useState('');
-  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [showOTPModal, setShowOTPModal] = useState(false);
@@ -47,10 +46,6 @@ const LoginSignup = () => {
     }
 
     if (!isLogin) {
-      if (!name.trim()) {
-        toast.error('Please enter your full name');
-        return false;
-      }
       if (!email.trim() || !/\S+@\S+\.\S+/.test(email)) {
         toast.error('Please enter a valid email address');
         return false;
@@ -69,7 +64,6 @@ const LoginSignup = () => {
       const response = await authService.sendOTP(
         mobileNo,
         !isLogin, // isSignup
-        name,
         email
       );
 
@@ -132,7 +126,6 @@ const LoginSignup = () => {
       const response = await authService.sendOTP(
         mobileNo,
         !isLogin,
-        name,
         email
       );
       toast.success('OTP resent successfully!');
@@ -172,27 +165,16 @@ const LoginSignup = () => {
 
             <div className="form-wrapper">
               {!isLogin && (
-                <>
-                  <div className="input-group">
-                    <label>Full Name *</label>
-                    <input
-                      type="text"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="Enter your full name"
-                    />
-                  </div>
-
-                  <div className="input-group">
-                    <label>Email Address *</label>
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Enter your email"
-                    />
-                  </div>
-                </>
+                <div className="input-group">
+                  <label>Email Address *</label>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Enter your email"
+                  />
+                  <p className="signup-note">Your legal name will be collected after signup in your profile.</p>
+                </div>
               )}
 
               <div className="input-group">

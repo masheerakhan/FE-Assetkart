@@ -34,25 +34,6 @@ const kycService = {
     }
   },
 
-  // Upload Aadhaar PDF (legacy — kept for fallback)
-  uploadAadhaar: async (file, yob, fullName) => {
-    try {
-      const formData = new FormData();
-      formData.append('pdf_file', file);
-      if (yob) formData.append('yob', yob);
-      if (fullName) formData.append('full_name', fullName);
-
-      const response = await api.post('/kyc/aadhaar/upload-pdf/', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
-      return response.data;
-    } catch (error) {
-      throw error.response?.data || { error: 'Failed to upload Aadhaar' };
-    }
-  },
-
   // Verify PAN
   verifyPAN: async (panNumber) => {
     try {

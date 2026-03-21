@@ -158,34 +158,34 @@ const fetchKYC = async () => {
       )
     },
     {
-      key: 'aadhaar_verified',
+      key: 'aadhaar_review_status',
       label: 'Aadhaar',
       sortable: true,
       render: (value, row) => {
-        const nameStatus = row.name_validation_status;
+        const locked = row.aadhaar_locked;
         const score = row.name_match_score;
-        if (value && nameStatus === 'passed') {
-          return (
-            <span style={{color:'#059669', fontWeight:600}}>
-              ✓ Verified {score !== null && score !== undefined ? <small style={{color:'#6b7280', fontWeight:400}}>({score}%)</small> : ''}
-            </span>
-          );
-        }
-        if (nameStatus === 'failed') {
-          return <span style={{color:'#dc2626', fontWeight:600}}>⚠ Mismatch {score !== null && score !== undefined ? <small>({score}%)</small> : ''}</span>;
-        }
-        return <span style={{color:'#9ca3af'}}>{value ? 'Verified' : 'Pending'}</span>;
+        const nameStatus = row.name_validation_status;
+        if (locked) return <span style={{color:'#059669', fontWeight:600}}>✓ Approved &amp; Locked</span>;
+        if (value === 'submitted') return <span style={{color:'#2563eb', fontWeight:500}}>Submitted{nameStatus === 'failed' && score !== null ? <small style={{color:'#dc2626'}}> ⚠{score}%</small> : (score !== null && score !== undefined ? <small style={{color:'#6b7280', fontWeight:400}}> ({score}%)</small> : '')}</span>;
+        if (value === 'rejected') return <span style={{color:'#dc2626', fontWeight:600}}>✗ Rejected</span>;
+        if (value === 'needs_retry') return <span style={{color:'#ea580c', fontWeight:600}}>⚠ Needs Retry</span>;
+        if (value === 'verified_unlocked') return <span style={{color:'#6b7280'}}>Verified (unlocked)</span>;
+        return <span style={{color:'#9ca3af'}}>Not Started</span>;
       }
     },
     {
-      key: 'pan_verified',
+      key: 'pan_review_status',
       label: 'PAN',
       sortable: true,
-      render: (value) => (
-        <span className="status-text">
-          {value ? 'Verified' : 'Pending'}
-        </span>
-      )
+      render: (value, row) => {
+        const locked = row.pan_locked;
+        if (locked) return <span style={{color:'#059669', fontWeight:600}}>✓ Approved &amp; Locked</span>;
+        if (value === 'submitted') return <span style={{color:'#2563eb', fontWeight:500}}>Submitted</span>;
+        if (value === 'rejected') return <span style={{color:'#dc2626', fontWeight:600}}>✗ Rejected</span>;
+        if (value === 'needs_retry') return <span style={{color:'#ea580c', fontWeight:600}}>⚠ Needs Retry</span>;
+        if (value === 'verified_unlocked') return <span style={{color:'#6b7280'}}>Verified (unlocked)</span>;
+        return <span style={{color:'#9ca3af'}}>Not Started</span>;
+      }
     },
     {
       key: 'bank_verified',
@@ -194,16 +194,6 @@ const fetchKYC = async () => {
       render: (value) => (
         <span className="status-text">
           {value ? 'Verified' : 'Optional'}
-        </span>
-      )
-    },
-    {
-      key: 'pan_aadhaar_linked',
-      label: 'PAN-Aadhaar Link',
-      sortable: true,
-      render: (value) => (
-        <span className="status-text">
-          {value ? 'Linked' : 'Not Linked'}
         </span>
       )
     },

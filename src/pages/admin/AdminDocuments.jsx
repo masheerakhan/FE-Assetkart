@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import toast from 'react-hot-toast';
 import adminService from '../../services/adminService';
+import ESignPlacementModal from '../../components/admin/ESignPlacementModal';
 import '../../styles/admin/AdminDocuments.css';
 
 const TABS = [
@@ -28,6 +29,7 @@ const IDENTITY_CHECK_LABELS = {
   mismatch: { label: 'Mismatch', color: '#dc2626' },
 };
 
+
 const AdminDocuments = () => {
   const [activeTab, setActiveTab] = useState('COMMON');
   const [documents, setDocuments] = useState([]);
@@ -51,6 +53,18 @@ const AdminDocuments = () => {
   // eSign list filters
   const [esignFilterStatus, setEsignFilterStatus] = useState('');
   const [esignFilterSearch, setEsignFilterSearch] = useState('');
+
+  // Placement modal state
+  const [placementModal, setPlacementModal] = useState(null); // doc object or null
+  const [placementMode, setPlacementMode] = useState('single');
+  const [placementConfig, setPlacementConfig] = useState({
+    x: 10, y: 80,
+    page: 1,
+    pages: [1],
+    manualPositions: {},
+  });
+  const [pageCount, setPageCount] = useState(1);
+  const [fetchingPageCount, setFetchingPageCount] = useState(false);
 
   const [form, setForm] = useState({
     title: '',
@@ -141,11 +155,48 @@ const AdminDocuments = () => {
     finally { setEsignLoading(false); }
   };
 
-  const handleOpenESignModal = (doc) => {
+  const handleOpenPlacementModal = async (doc) => {
     if (users.length === 0) fetchUsers();
-    setEsignUserModal(doc);
+    setPlacementModal(doc);
+    setPlacementMode('single');
+    setPlacementConfig({ x: 10, y: 80, page: 1, pages: [1], manualPositions: {} });
+    setFetchingPageCount(true);
+    try {
+      const res = await adminService.getDocumentPageCount(doc.id);
+      setPageCount(res.page_count || 1);
+    } catch {
+      setPageCount(1);
+    } finally {
+      setFetchingPageCount(false);
+    }
+  };
+
+
+  // Called by ESignPlacementModal when user confirms placement
+  const handlePlacementConfirm = (mode, positions) => {
+    setPlacementMode(mode);
+    // Store resolved positions for use in handleSendESign
+    setPlacementConfig(prev => ({ ...prev, _resolvedPositions: positions }));
+    setEsignUserModal(placementModal);
     setEsignModalSearch('');
     setSelectedEsignUsers([]);
+    setPlacementModal(null);
+  };
+
+  const buildSignaturePositions = () => {
+    // If the new modal set resolved positions, use them directly
+    if (placementConfig._resolvedPositions !== undefined) {
+      return placementConfig._resolvedPositions;
+    }
+    if (placementMode === 'all_pages') {
+      return { x: placementConfig.x, y: placementConfig.y };
+    } else if (placementMode === 'selected_pages') {
+      return { pages: placementConfig.pages, x: placementConfig.x, y: placementConfig.y };
+    } else if (placementMode === 'manual') {
+      return placementConfig.manualPositions;
+    } else {
+      return { page: placementConfig.page, x: placementConfig.x, y: placementConfig.y };
+    }
   };
 
   const toggleEsignUser = (userId) => {
@@ -158,7 +209,12 @@ const AdminDocuments = () => {
     if (!esignUserModal || selectedEsignUsers.length === 0) return;
     setSendingESign(esignUserModal.id);
     try {
-      const res = await adminService.createESignRequest(esignUserModal.id, selectedEsignUsers);
+      const res = await adminService.sendESignRequest({
+        document_id: esignUserModal.id,
+        target_user_ids: selectedEsignUsers,
+        placement_mode: placementMode,
+        signature_positions: buildSignaturePositions(),
+      });
       if (res.success) {
         const { created, skipped } = res;
         if (created > 0) toast.success(`${created} eSign request(s) sent successfully${skipped > 0 ? `, ${skipped} skipped` : ''}`);
@@ -479,9 +535,15 @@ const AdminDocuments = () => {
                     .map(req => {
                       const badge = ESIGN_STATUS_LABELS[req.status] || { label: req.status, color: '#6b7280' };
                       const ic = IDENTITY_CHECK_LABELS[req.identity_check_status] || IDENTITY_CHECK_LABELS.not_checked;
+                      const placementSummary = req.placement_mode
+                        ? `${req.placement_mode.replace('_', ' ')} · ${Object.keys(req.signature_positions || {}).length} page(s)`
+                        : null;
                       return (
                         <tr key={req.id}>
-                          <td className="esign-td-doc">{req.document_title}</td>
+                          <td className="esign-td-doc">
+                            {req.document_title}
+                            {placementSummary && <span className="esign-placement-badge">{placementSummary}</span>}
+                          </td>
                           <td className="esign-td-signer">{req.target_user_name}</td>
                           <td className="esign-td-date">{formatDate(req.created_at)}</td>
                           <td>
@@ -691,7 +753,7 @@ const AdminDocuments = () => {
                       <button
                         className="btn-doc-esign btn-doc-esign-text"
                         title="Send this document for eSign"
-                        onClick={() => handleOpenESignModal(doc)}
+                        onClick={() => handleOpenPlacementModal(doc)}
                         disabled={sendingESign === doc.id}
                       >
                         ✍️ Send for eSign
@@ -720,6 +782,16 @@ const AdminDocuments = () => {
           </div>
         )}
       </div>}
+
+      {/* Placement Workbench Modal */}
+      {placementModal && (
+        <ESignPlacementModal
+          doc={placementModal}
+          pageCount={pageCount}
+          onConfirm={handlePlacementConfirm}
+          onCancel={() => setPlacementModal(null)}
+        />
+      )}
 
       {/* eSign User-Picker Modal (multi-select) */}
       {esignUserModal && (

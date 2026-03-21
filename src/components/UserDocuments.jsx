@@ -13,11 +13,18 @@ const TABS = [
 ];
 
 const ESIGN_STATUS_LABELS = {
-  pending:   { label: 'Pending',            color: '#f59e0b' },
-  initiated: { label: 'Awaiting Signature', color: '#3b82f6' },
-  signed:    { label: 'Signed',             color: '#10b981' },
-  failed:    { label: 'Failed',             color: '#ef4444' },
-  expired:   { label: 'Expired',            color: '#6b7280' },
+  pending:            { label: 'Pending',              color: '#f59e0b' },
+  initiated:          { label: 'Awaiting Signature',   color: '#3b82f6' },
+  signed:             { label: 'Signed',               color: '#10b981' },
+  failed:             { label: 'Failed',               color: '#ef4444' },
+  expired:            { label: 'Expired',              color: '#6b7280' },
+  needs_review:       { label: 'Under Admin Review',   color: '#8b5cf6' },
+  identity_mismatch:  { label: 'Identity Review',      color: '#f97316' },
+};
+
+const ESIGN_REVIEW_NOTES = {
+  needs_review: 'Your signed document was received and is awaiting admin identity review.',
+  identity_mismatch: 'Your signed document was received, but the signer identity could not be confirmed. Admin review is required.',
 };
 
 const UserDocuments = () => {
@@ -239,6 +246,16 @@ const UserDocuments = () => {
                           </div>
                           {req.completed_at && (
                             <p className="document-card-desc">Signed on {formatDate(req.completed_at)}</p>
+                          )}
+                          {ESIGN_REVIEW_NOTES[req.status] && (
+                            <p className="document-card-desc" style={{ color: badge.color, marginTop: 4 }}>
+                              {ESIGN_REVIEW_NOTES[req.status]}
+                            </p>
+                          )}
+                          {req.identity_mismatch_reason && (
+                            <p className="document-card-desc" style={{ color: '#6b7280', fontSize: '0.8rem', marginTop: 2 }}>
+                              Detail: {req.identity_mismatch_reason}
+                            </p>
                           )}
                         </div>
                         <div className="esign-actions">
